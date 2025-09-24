@@ -1,0 +1,70 @@
+#include <Arduino.h>
+#include <WiFi.h>
+#include <WebServer.h>
+#include <EEPROM.h>
+
+class Server
+{
+private:
+// поля
+    WebServer server(80); // web server
+    // Структура для хранения настроек
+    struct Config 
+    {
+    //Настрйки точки доступа Wi-Fi
+    char ap_ssid[32];//Имя сети:
+    char ap_password[64];//пароль
+    wifi_auth_mode_t ap_encryption;
+    
+    //настройки Wi-Fi клиента
+    char client_ssid[32];
+    char client_password[64];
+    
+    //настройки передачи данных
+    bool use_wifi;
+    bool use_ethernet;
+
+
+    //Жека добавление настройки динамического ip и поле для порта
+    bool use_dhcp;//dhcp - true / static - false
+
+    char device_ip[16];//Ip адрес устройства
+
+    bool use_tcp;
+    bool use_udp;
+
+    char server_ip[16];
+    uint16_t server_port;//порт сервера
+    //23.09.25
+
+    //23.09.25
+
+    uint8_t delay;//переодичность отправки данных 
+
+    //Настройка источника данных
+    bool input_method;//способ ввода данных - датчик = true / вручную = false
+    
+    bool configured;//true - есть предыдущие настройки
+    
+    };
+    Config config;
+    const int EEPROMSize; // размер постоянной памяти
+    const char* defaultAPSSID; // SSID точки доступа по умолчанию
+    const char* defaultAPPassword; // пароль точки доступа по умолчанию
+    String wifiOptions; // список доступных сетей
+// методы
+    void SaveConfig(); // метод для сохранения в конфиг
+    void LoadConfig(); // метод для загрузки данных из конфига
+    void PrintConfig(); // метод для вывода данных из конфига
+    void HandleRoot(); // обработчик главной страницы
+    void HandleAPSettings(); // обработчик настроек точки доступа
+    void HandleClientSettings(); // обработчик настроек вайфай клиента
+    void HandleDataSettings(); // обработчик настроек передачи данных
+    void HandleDataSource(); // обработчик настроек источника данных
+    bool IsValidIP(); // метод валидации айпи
+public:
+// методы
+    Server();
+    void Start(); // метод запуска сервера и инициализации
+    void Work(); // метод цикличной работы сервера
+};
