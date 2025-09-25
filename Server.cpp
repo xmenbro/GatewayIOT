@@ -128,3 +128,267 @@ bool Server::IsValidIP(const String ip)
   
   return true;
 }
+
+// Обработчик главной страницы
+void Server::HandleRoot() 
+{
+  wifiOptions = "<option value=\"\">---Выберите сеть---</option>";
+  int n = WiFi.scanNetworks();
+  if (n == 0) 
+  {
+    wifiOptions += "<option value=\"\">Сети не найдены</option>";
+  } 
+  else 
+  {
+    for (int i = 0; i < n; ++i) 
+    {
+      wifiOptions += "<option value=\"" + WiFi.SSID(i) + "\">" + WiFi.SSID(i) + " (" + String(WiFi.RSSI(i)) + " dBm)</option>";
+    }
+  }
+
+ String htmlPage = R"=====(
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>ESP32 network config</title>
+</head>
+<body>
+    <h1>Сетевые настройки</h1>
+    <p>Текущий IP: )=====" + WiFi.localIP().toString() + R"=====(</p>
+    <form action="/ap_settings" method="POST">
+      <fieldset style="margin-bottom: 20px;">
+          <legend style="font-weight: bold;">Настройка точки доступа Wi-Fi</legend>
+          <label>Имя сети:</label><br>
+          <input type="text" id="wifiName" name="wifiName" required maxlength="32"  value =)=====" + String(config.ap_ssid) + R"=====(><br><br>
+          <label>Тип шифрования:</label><br>
+          <select id="typeEncrypt" name="typeEncrypt" required>
+              <option value="WIFI_AUTH_OPEN">Без шифрования</option>
+              <option value="WIFI_AUTH_WEP">Шифрование WEP</option>
+              <option value="WIFI_AUTH_WPA_WPA2_PSK">Шифрование WPA/WPA2</option>
+              <option value="WIFI_AUTH_WPA2_ENTERPRISE">Шифрование WPA2 Enterprise</option>
+              <option value="WIFI_AUTH_WPA3_PSK">Шифрование WPA3</option>
+          </select><br><br>
+          <label>Пароль:</label><br>
+          <input type="text" id="password" name="password" required maxlength="64" minlength="8" value=)=====" + String(config.ap_password) + R"=====(><br><br>
+
+          <button type="submit">Сохранить</button>
+          <button type="reset">Отмена</button>
+        </fieldset>
+      </form>
+
+      <script>
+      document.addEventListener('DOMContentLoaded', function() 
+      {
+          const currentEncryptionValue = )=====" + String(config.ap_encryption) + R"=====(;
+          
+          function getEncryptionString(value) 
+          {
+              switch(parseInt(value)) 
+              {
+                  case 0: return "WIFI_AUTH_OPEN";
+                  case 1: return "WIFI_AUTH_WEP";
+                  case 2: return "WIFI_AUTH_WPA_WPA2_PSK";
+                  case 3: return "WIFI_AUTH_WPA_WPA2_PSK";
+                  case 4: return "WIFI_AUTH_WPA_WPA2_PSK";
+                  case 5: return "WIFI_AUTH_WPA2_ENTERPRISE";
+                  case 6: return "WIFI_AUTH_WPA3_PSK";
+                  case 7: return "WIFI_AUTH_WPA3_PSK";
+                  default: return "WIFI_AUTH_WPA_WPA2_PSK";
+              }
+          }
+          
+          const currentEncryption = getEncryptionString(currentEncryptionValue);
+          
+          const select = document.getElementById('typeEncrypt');
+          if (select && currentEncryption) 
+          {
+              select.value = currentEncryption;
+          }
+      });
+      </script>
+    
+    <form action="/client_settings" method="POST">
+      <fieldset style="margin-bottom: 20px;">
+          <legend style="font-weight: bold;">Настройка Wi-Fi клиента</legend>
+          <label for="wifiList">Доступные сети:</label><br>
+          <select id="wifiList" name="wifiList">
+          )=====" + wifiOptions + R"=====(
+          </select><br><br>
+          <label for="passwordClient">Пароль:</label><br>
+          <input type="text" id="passwordClient" name="passwordClient" required minlength="8" maxlength="64"><br><br>
+
+          <button type="submit">Сохранить</button>
+          <button type="reset">Отмена</button>
+      </fieldset>
+    </form>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', function() 
+      {
+        const currentClientSSID = ")=====" + String(config.client_ssid) + R"=====(";
+        
+        // Устанавливаем выбранную сеть в select
+        const wifiSelect = document.getElementById('wifiList');
+        if (wifiSelect && currentClientSSID && currentClientSSID !== '-' && currentClientSSID !== '') 
+        {
+            // Ищем option с соответствующим значением
+            for (let i = 0; i < wifiSelect.options.length; i++) 
+            {
+                if (wifiSelect.options[i].value === currentClientSSID) 
+                {
+                    wifiSelect.selectedIndex = i;
+                    break;
+                }
+            }
+            
+            // Если не нашли в списке, добавляем как дополнительную опцию
+            if (wifiSelect.value !== currentClientSSID) 
+            {
+                const option = document.createElement('option');
+                option.value = currentClientSSID;
+                option.textContent = currentClientSSID + ' (сохраненная)';
+                option.selected = true;
+                wifiSelect.appendChild(option);
+            }
+        }
+    });
+    </script>
+
+    <form action="/data_settings" method="POST">
+      <fieldset>
+          <legend style="font-weight: bold;">Настройка передачи данных</legend>
+          <label>Тип среды передачи данных:</label><br>
+          <input type="radio" id="wifi" name="connection" value="wifi">
+          <label for="wifi">WiFi</label><br>
+
+          <input type="radio" id="ethernet" name="connection" value="ethernet">
+          <label for="ethernet">Ethernet</label><br><br>
+
+          <!--Жека. добавил select с выбором статического/динамического ip-->
+          <select id = "ipType" name = "ipType" onclick="toggleIpField()">
+                <option value = "staticIp">Статический IP</option>
+                <option value = "dynamicIp">Динамический IP</option>
+            </select><br><br>
+
+            <!--скрытое поле для статического ip-->
+            <div id="staticIpField" style="display:none">
+                <label>Ip адрес устройства</label><br>
+                <input type = "text" id="localIP" name="localIP" maxlength="15" required value=)=====" + String(config.device_ip) + R"=====(><br><br>
+            </div>
+            <script>
+                function toggleIpField(){
+                    var ipType = document.getElementById("ipType").value;
+                    var staticIpField = document.getElementById("staticIpField");
+                    if(ipType == "staticIp"){
+                        staticIpField.style.display = "block";
+                    }else{
+                        staticIpField.style.display = "none";
+                    }
+                }
+            </script> 
+          
+          <!--Выбор динамического/статическго ip-->
+          
+
+          <label>Протокол передачи:</label><br>
+          <input type="radio" id="tcp" name="protocol" value="tcp">
+          <label for="tcp">TCP</label><br>
+
+          <input type="radio" id="udp" name="protocol" value="udp">
+          <label for="udp">UDP</label><br><br>
+
+          <!--Жека. Добавил отдельное поле для порта ip адреса-->
+          <label>IP адрес сервера:</label><br>
+          <input type="text" id="ipServer" name="ipServer" maxlength="15" required value=)=====" + String(config.server_ip) + R"=====(>
+          <input type="number" id="portServer" name="portServer" min="0" max="65535" required value=)=====" + String(config.server_port) + R"=====(><br><br>
+          <!--Добавления порта-->
+          
+          <!--Жека. Переодичность отправки данных-->
+          <label>Переодичность отправки данных (сек):</label><br>
+          <input type = "number" id = "periodDataSending" name = "periodDataSending" max = 20 min = 1 required value=)=====" + String(config.delay) + R"=====(><br><br>
+          <!--Переодичность отправки данных-->
+
+          <button type="submit">Сохранить</button>
+          <button type="reset">Отмена</button>
+      </fieldset>
+    </form>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', function() 
+      {
+          // Соединение: WiFi или Ethernet
+          const useWifi = )=====" + String(config.use_wifi) + R"=====(;
+          if (useWifi) {
+              document.querySelector('input[name="connection"][value="wifi"]').checked = true;
+          } else {
+              document.querySelector('input[name="connection"][value="ethernet"]').checked = true;
+          }
+          
+          // Протокол: TCP или UDP
+          const useTcp = )=====" + String(config.use_tcp) + R"=====(;
+          if (useTcp) {
+              document.querySelector('input[name="protocol"][value="tcp"]').checked = true;
+          } else {
+              document.querySelector('input[name="protocol"][value="udp"]').checked = true;
+          }
+
+          //Использование DHCP 
+            const useDhcp = )=====" + String(config.use_dhcp) + R"=====(;
+            if(useDhcp){
+                document.querySelector('select[name="ipType"][value="dynamicIp"]').selected = true;
+            } else{
+                document.querySelector('select[name="ipType"][value="staticIp"]').selected = true;
+            }
+            console.log(useDhcp);//УДАЛИТЬ ПОСЛЕ ПРОВЕРКИ 
+      });
+    </script>
+
+    <!--Форма источника данных-->
+    <form action="/data_source" method="POST">
+        <fieldset>
+            <legend style="font-weight: bold;">Настройки источника данных</legend>
+            <label>Способ ввода данных:</label><br>
+            <select id = "inputMethod" name ="inputMethod" onclick="toggleInputManualData()">
+                <option value="manual">Вручную</option>
+                <option value="pulsar">Датчик</option>
+            </select><br><br>
+            <!--Скрытие текствого поля для ввода данных-->
+            <div id = "manualDataField" style="display:none">
+              <label>Поле для ввода данных:</label><br>
+              <textarea id="inputManualData" name = "inputManualData"></textarea><br><br>
+            </div>
+            <script>
+            function toggleInputManualData(){
+                    var inputMethod = document.getElementById("inputMethod").value;
+                    var manualDataField = document.getElementById("manualDataField");
+                    if(inputMethod == "manual"){
+                        manualDataField.style.display = "block";
+                    }else{
+                        manualDataField.style.display = "none";
+                    }
+                }
+            </script>
+
+            <button type="submit">Сохранить</button>
+            <button type="reset">Отмена</button>
+        </fieldset>
+    </form>
+    <!--Форма источника данных-->
+    <script>
+     //Использование DHCP 
+        const inputMethod = )=====" + String(config.input_method) + R"=====(;
+        if(inputMethod){
+          document.querySelector('select[name="inputMethod"][value="manual"]').selected = true;
+        } else{
+          document.querySelector('select[name="inputMethod"][value="inputUserData"]').selected = true;
+        }
+        console.log(inputMethod);//УДАЛИТЬ ПОСЛЕ ПРОВЕРКИ 
+    </script>
+
+</body>
+</html>
+)=====";
+
+  server.send(200, "text/html", htmlPage);
+}
