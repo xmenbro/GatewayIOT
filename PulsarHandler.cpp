@@ -78,3 +78,32 @@ size_t PulsarHandler::AssembleFrame(const Frame frame, uint8_t *buffer)
     
     return position; // Возвращаем длину данных для CRC
 }
+
+// метод отправки данных
+void PulsarHandler::SendUart(const Frame &frame) 
+{ 
+    // Собираем все данные (кроме CRC) в буфер
+    uint8_t buffer[255];
+    size_t dataLength = AssembleFrame(frame, buffer);
+    
+    // Рассчитываем CRC для этого буфера
+    uint16_t crcValue = crc16(buffer, dataLength);
+    
+    // Собираем полный фрейм для отправки (данные + CRC)
+    uint8_t fullFrame[dataLength + 2];
+    memcpy(fullFrame, buffer, dataLength);
+    fullFrame[dataLength] = crcValue & 0xFF;    // Младший байт CRC
+    fullFrame[dataLength + 1] = crcValue >> 8;  // Старший байт CRC
+
+    Serial.println("\nSending:");
+    mySerial.write(fullFrame, sizeof(fullFrame));
+    
+    for (size_t i = 0; i < sizeof(fullFrame); i++) 
+    {
+        Serial.print(fullFrame[i], HEX);
+        Serial.print(" ");
+    }
+    Serial.println();
+    
+    mySerial.flush();
+}
