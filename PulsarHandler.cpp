@@ -153,3 +153,13 @@ bool PulsarHandler::ReceiveAndProcessData(const Frame frame, std::function<void(
   delete[] buffer;
   return success;
 }
+
+// Обработчик для извлечения сетевого адреса
+void PulsarHandler::HandleNetAddress(uint8_t* buffer, size_t dataLen)
+{
+  netAddress = 0;
+  for (int i = 0; i < 4 && i < dataLen; i++) 
+  {
+    netAddress = (netAddress << 8) | buffer[i];
+  }
+}
