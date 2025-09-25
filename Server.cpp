@@ -93,3 +93,38 @@ void Server::PrintConfig()
   Serial.println("Use Pulsar: " + String(config.input_method ? "Yes" : "No"));
   Serial.println("============================");
 }
+
+// метод валидации айпи
+bool Server::IsValidIP(const String ip) 
+{
+  int part1, part2, part3, part4;
+  int dots = 0;
+    char ap_ssid[32];
+
+  // Проверяем количество точек
+  for (int i = 0; i < ip.length(); i++) 
+  {
+    if (ip[i] == '.') 
+      dots++;
+    else if (ip[i] < '0' || ip[i] > '9') 
+      return false; // Только цифры и точки
+  }
+  if (dots != 3) 
+    return false; // Должно быть ровно 3 точки
+  
+  int parsed = sscanf(ip.c_str(), "%d.%d.%d.%d", &part1, &part2, &part3, &part4);
+  if (parsed != 4) 
+    return false; // Должно быть 4 части
+  
+  // Проверяем диапазоны значений
+  if (part1 < 0 || part1 > 255) 
+    return false;
+  if (part2 < 0 || part2 > 255) 
+    return false;
+  if (part3 < 0 || part3 > 255) 
+    return false;
+  if (part4 < 0 || part4 > 255) 
+    return false;
+  
+  return true;
+}
