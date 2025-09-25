@@ -10,11 +10,13 @@ Sender::Sender()
 // метод отправки по eth udp
 void Sender::EthUDPSend(const char* message, byte* ip, const int udpPort, int delayTime)
 {
+  EthUDPClient.begin(udpPort);
   EthUDPClient.beginPacket(ip, udpPort);
   EthUDPClient.write(message);
   EthUDPClient.endPacket();
   delay(delayTime);
 }
+
 // метод отправки по eth tcp
 void Sender::EthTCPSend(const char* message, byte* ip, const int tcpPort, int delayTime)
 {
@@ -52,6 +54,7 @@ void Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, int delayT
 // метод отправки по UDP через WiFi
 void Sender::WiFiUDPSend(String message, byte* ip, const int udpPort, int delayTime)
 {
+  WiFiUDPClient.begin(udpPort);
   WiFiUDPClient.beginPacket(ip, udpPort);
   WiFiUDPClient.print(message);
   WiFiUDPClient.endPacket();
@@ -72,7 +75,7 @@ wl_status_t Sender::ConnectWifi(char* ssid, char* password, bool dhcp, IPAddress
   {
     if (!dhcp)
       WiFi.config(ip);
-    
+
     WiFi.begin(ssid, password);
     int attempts = 0;
     while (WiFi.status() != WL_CONNECTED && attempts < 20) 
@@ -83,4 +86,22 @@ wl_status_t Sender::ConnectWifi(char* ssid, char* password, bool dhcp, IPAddress
   }
 
   return WiFi.status();
+}
+
+// метод подлючения к eth
+void Sender::ConnectEth(bool dhcp, byte* ip = nullptr)
+{
+  Ethernet.init(CS);
+
+  if (dhcp)
+  {
+    if (Ethernet.begin(mac) == 0) 
+      Serial.println("DHCP error! Check the connection.");
+    else 
+      Serial.println("Ethernet connected successfully!");
+  }
+  else
+    Ethernet.begin(mac, ip);
+
+  Serial.println(Ethernet.localIP());
 }

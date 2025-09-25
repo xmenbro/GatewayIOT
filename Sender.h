@@ -29,4 +29,6 @@ public:
   void Init(); // метод инициализации
   // метод подключения к wifi как клиент 
   wl_status_t ConnectWifi(char* ssid, char* password, bool dhcp, IPAddress ip);
+  // метод подключения к eth
+  void ConnectEth(bool dhcp, byte* ip);
 };
