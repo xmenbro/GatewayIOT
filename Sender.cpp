@@ -31,3 +31,20 @@ void Sender::EthTCPSend(const char* message, byte* ip, const int tcpPort, int de
   }
   delay(delayTime);
 }
+
+// метод отправки по TCP через WiFi
+void Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, int delayTime)
+{
+  if(WiFiTCPClient.connect(ip, tcpPort))
+  {
+    WiFiTCPClient.print(message);
+    WiFiTCPClient.stop();
+    delay(50);
+  }
+  else
+  {
+    Serial.println("Connection error");
+    WiFiTCPClient.stop();
+  }
+  delay(delayTime);
+}
