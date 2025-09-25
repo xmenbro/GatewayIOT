@@ -331,3 +331,33 @@ bool PulsarHandler::CheckData(const uint8_t *receivedData, size_t receivedLength
 
   return true;
 }
+
+// метод получения сетевого адреса
+void PulsarHandler::GetNetAddress()
+{
+  Frame addressRequest;
+  memset(&addressRequest, 0, sizeof(Frame)); // Обнуляем структуру
+  
+  // Заполняем поля
+  addressRequest.address[0] = 0x00;
+  addressRequest.address[1] = 0x00;
+  addressRequest.address[2] = 0x00;
+  addressRequest.address[3] = 0x00;
+  addressRequest.fn = 0x0A;
+  addressRequest.len = 0x0C; // 12 байт всего
+  addressRequest.payload[0] = 0x01;
+  addressRequest.payload[1] = 0x00;
+  addressRequest.id[0] = 0xC7;
+  addressRequest.id[1] = 0x92;
+  
+  // отправляем запрос на получение сетевого адреса
+  SendUart(addressRequest);
+  delay(500);
+
+  if (!ReceiveAndProcessData(addressRequest, HandleNetAddress)) 
+  {
+    Serial.println("Не удалось получить сетевой адрес(");
+  }
+
+  delay(1000);
+}
