@@ -71,3 +71,25 @@ void Server::LoadConfig()
   
   Serial.println("Конфигурация загружена из EEPROM");
 }
+
+// метод для вывода данных из конфига
+void Server::PrintConfig() 
+{
+  Serial.println("=== Текущая конфигурация ===");
+  Serial.println("AP SSID: " + String(config.ap_ssid));
+  Serial.println("AP Password: " + String(config.ap_password));
+  Serial.println("AP Encryption: " + String(config.ap_encryption));
+  Serial.println("Client SSID: " + String(config.client_ssid));
+  Serial.println("Client Password: " + String(config.client_password));
+  Serial.println("Use WiFi: " + String(config.use_wifi ? "Yes" : "No"));
+  Serial.println("Use TCP: " + String(config.use_tcp ? "Yes" : "No"));
+  Serial.println("Use Ethernet: " + String(config.use_ethernet ? "Yes" : "No"));
+  Serial.println("Use DHCP: " + String(config.use_dhcp ? "Yes" : "No"));
+  Serial.println("Device IP: " + String(config.device_ip));
+  Serial.println("Use UDP: " + String(config.use_udp ? "Yes" : "No"));
+  Serial.println("Server IP: " + String(config.server_ip));
+  Serial.println("Server Port:" + String(config.server_port));
+  Serial.println("Delay:" + String(config.delay));
+  Serial.println("Use Pulsar: " + String(config.input_method ? "Yes" : "No"));
+  Serial.println("============================");
+}
