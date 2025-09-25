@@ -50,6 +50,15 @@ PulsarHandler::PulsarHandler()
       "шт"
     }
   };
+
+  Serial.begin(115200);
+  delay(500);
+  mySerial.begin(9600, SERIAL_8N1, rx, tx);
+  delay(500);
+  
+  GetNetAddress();
+  Serial.print("Network Address (HEX): 0x");
+  Serial.println(netAddress, HEX);
 }
 
 // метод сборки фрейма
