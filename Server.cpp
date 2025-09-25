@@ -392,3 +392,58 @@ void Server::HandleRoot()
 
   server.send(200, "text/html", htmlPage);
 }
+
+// обработчик настроек точки доступа
+void Server::HandleAPSettings() 
+{
+  String networkNameAccessPoint = server.arg("wifiName");
+  String typeEncryptAccessPoint = server.arg("typeEncrypt");
+  String passwordAccessPoint = server.arg("password");
+  String response;
+  // проверки убраны и заменены атрибутом тега required и maxlength 25.09.25
+
+  //проверка на пустой выбор в select(тип шифрования) заменен на атрибут required 25.09.25
+
+  //проверка на пустой пароль и его длину заменен на атрибут required и max length 25.09.25
+
+  // Сохранение в конфигурацию
+  strncpy(config.ap_ssid, networkNameAccessPoint.c_str(), sizeof(config.ap_ssid));
+  strncpy(config.ap_password, passwordAccessPoint.c_str(), sizeof(config.ap_password));
+  
+  // Преобразование типа шифрования
+  if (typeEncryptAccessPoint == "WIFI_AUTH_OPEN") 
+    config.ap_encryption = WIFI_AUTH_OPEN;
+  else if (typeEncryptAccessPoint == "WIFI_AUTH_WEP") 
+    config.ap_encryption = WIFI_AUTH_WEP;
+  else if (typeEncryptAccessPoint == "WIFI_AUTH_WPA_WPA2_PSK") 
+    config.ap_encryption = WIFI_AUTH_WPA_WPA2_PSK;
+  else if (typeEncryptAccessPoint == "WIFI_AUTH_WPA2_ENTERPRISE")
+    config.ap_encryption = WIFI_AUTH_WPA2_ENTERPRISE;
+  else if (typeEncryptAccessPoint == "WIFI_AUTH_WPA3_PSK") 
+    config.ap_encryption = WIFI_AUTH_WPA3_PSK;
+  else 
+    config.ap_encryption = WIFI_AUTH_WPA_WPA2_PSK;
+  
+  saveConfig();
+  
+  response = R"=====(
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="UTF-8">
+        <meta http-equiv="refresh" content="3;url=/">
+        <title>ESP32</title>
+    </head>
+    <body>
+        <h1>Настройки точки доступа сохранены!</h1>
+        <p>Перезагрузка через 3 секунды...</p>
+        <p>Новое имя сети: )=====" + String(config.ap_ssid) + R"=====(</p>
+    </body>
+    </html>
+    )=====";
+
+  server.send(200, "text/html", response);
+
+  delay(3000);
+  ESP.restart();
+}
