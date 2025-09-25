@@ -17,6 +17,7 @@ private:
   WiFiUDP WiFiUDPClient; // клиент wifi udp
 public:
 //методы
+  Sender(); // конструктор
   void EthUDPSend(); // метод отправки по eth udp
   void EthTCPSend(); // метод отправки по eth tcp
   void WifiTCPSend(); // метод отправки по wifi tcp
