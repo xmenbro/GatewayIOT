@@ -187,3 +187,26 @@ void PulsarHandler::HandleDateTime(uint8_t* buffer, size_t dataLen)
   DateTime dateTime = GetCurrentDateTime(buffer, dataLen);
   PrintDateTime(dateTime);
 }
+
+// метод для считывания значений каналов
+float* PulsarHandler::GetChannelsValues(const uint8_t *data, size_t dataLength) 
+{
+    const uint8_t *payload = data + 6;
+    size_t payloadLength = dataLength - 10;
+    
+    int bytesPerChannel = payloadLength / channelsCount;
+    float *values = new float[channelsCount];
+    
+    for (int i = 0; i < channelsCount; i++) 
+    {
+        const uint8_t *channelData = payload + (i * bytesPerChannel);
+        
+        // Преобразуем 4 байта в float
+        uint8_t floatBytes[4] = {channelData[0], channelData[1], channelData[2], channelData[3]};
+        
+        // заносим это в values
+        memcpy(&values[i], floatBytes, 4);
+    }
+    
+    return values;
+}
