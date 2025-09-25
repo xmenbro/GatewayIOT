@@ -129,3 +129,27 @@ uint64_t PulsarHandler::GetPayload(uint8_t* data, const size_t len)
   }
   return result;
 }
+
+// Универсальный метод для получения и обработки данных
+bool PulsarHandler::ReceiveAndProcessData(const Frame frame, std::function<void(uint8_t*, size_t)> handler)
+{
+  size_t dataLen = mySerial.available();
+  uint8_t* buffer = new uint8_t[dataLen];
+  bool success = false;
+  
+  GetData(buffer, dataLen);
+  
+  if (CheckData(buffer, dataLen, frame)) 
+  {
+    PrintData(buffer, dataLen);
+    success = true;
+    
+    if (handler != nullptr) 
+    {
+      handler(buffer, dataLen);
+    }
+  }
+  
+  delete[] buffer;
+  return success;
+}
