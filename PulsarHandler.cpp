@@ -234,3 +234,15 @@ DateTime PulsarHandler::GetCurrentDateTime(const uint8_t* data, size_t dataLen)
   
   return dt;
 }
+
+//метод вывода данных
+void PulsarHandler::PrintData(uint8_t* data, size_t len) 
+{
+  Serial.println("\nReceived:");
+  for (size_t i = 0; i < len; i++) 
+  {
+    Serial.print(data[i], HEX);
+    Serial.print(" ");
+  }
+  Serial.println();
+}
