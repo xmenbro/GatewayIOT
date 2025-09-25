@@ -18,9 +18,13 @@ private:
 public:
 //методы
   Sender(); // конструктор
-  void EthUDPSend(); // метод отправки по eth udp
-  void EthTCPSend(); // метод отправки по eth tcp
-  void WifiTCPSend(); // метод отправки по wifi tcp
-  void WifiUDPSend(); // метод отправки по wifi udp
+  // метод отправки по eth udp
+  void EthUDPSend(const char* message, byte* ip, const int udpPort, int delayTime);
+  // метод отправки по eth tcp
+  void EthTCPSend(const char* message, byte* ip, const int tcpPort, int delayTime);
+  // метод отправки по wifi tcp
+  void WifiTCPSend(String message, byte* ip, const int tcpPort, int delayTime);
+  // метод отправки по wifi udp
+  void WifiUDPSend(String message, byte* ip, const int udpPort, int delayTime);
   void Init(); // метод инициализации 
 };
