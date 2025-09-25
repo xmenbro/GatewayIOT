@@ -7,7 +7,7 @@ class Server
 {
 private:
 // поля
-    WebServer server(80); // web server
+    WebServer server; // web server
     // Структура для хранения настроек
     struct Config 
     {
