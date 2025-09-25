@@ -447,3 +447,106 @@ void Server::HandleAPSettings()
   delay(3000);
   ESP.restart();
 }
+
+// обработчик настроек вайфай клиента
+void Server::HandleClientSettings() 
+{
+  String ssidClient = server.arg("wifiList");
+  String passwordWifiClient = server.arg("passwordClient");
+  String response;
+
+  // проверки
+  if(ssidClient == "")
+  {
+    response = R"=====(
+      <!DOCTYPE html>
+      <html>
+      <head>
+          <meta charset="UTF-8">
+          <meta http-equiv="refresh" content="3;url=/">
+          <title>ESP32</title>
+      </head>
+      <body>
+          <h1>Выберете сеть!</h1>
+      </body>
+      </html>
+      )=====";
+
+      server.send(200, "text/html", response);
+      return;
+  }
+
+  //обработчик пароля клиента заменен на атрибут required maxlength minlength
+  
+
+  // Сохранение в конфигурацию
+  strncpy(config.client_ssid, ssidClient.c_str(), sizeof(config.client_ssid));
+  strncpy(config.client_password, passwordWifiClient.c_str(), sizeof(config.client_password));
+  
+  saveConfig();
+  
+  // Попытка подключения к Wi-Fi
+  if (strlen(config.client_ssid) > 0) 
+  {
+    WiFi.begin(config.client_ssid, config.client_password);
+    int attempts = 0;
+    while (WiFi.status() != WL_CONNECTED && attempts < 20) 
+    {
+      delay(500);
+      attempts++;
+    }
+    
+    if (WiFi.status() == WL_CONNECTED)
+    {
+      response = R"=====(
+      <!DOCTYPE html>
+      <html>
+      <head>
+          <meta charset="UTF-8">
+          <meta http-equiv="refresh" content="3;url=/">
+          <title>ESP32</title>
+      </head>
+      <body>
+          <h1>Подключение к Wi-Fi успешно!</h1>
+      </body>
+      </html>
+      )=====";
+      server.send(200, "text/html", response);
+    }
+    else
+    {
+      response = R"=====(
+      <!DOCTYPE html>
+      <html>
+      <head>
+          <meta charset="UTF-8">
+          <meta http-equiv="refresh" content="3;url=/">
+          <title>ESP32</title>
+      </head>
+      <body>
+          <h1>Не удалось подключиться к Wi-Fi</h1>
+      </body>
+      </html>
+      )=====";
+      server.send(200, "text/html", response);
+    }
+
+  } 
+  else
+  {
+    response = R"=====(
+      <!DOCTYPE html>
+      <html>
+      <head>
+          <meta charset="UTF-8">
+          <meta http-equiv="refresh" content="3;url=/">
+          <title>ESP32</title>
+      </head>
+      <body>
+          <h1>Настройки клиента сохранены!</h1>
+      </body>
+      </html>
+      )=====";
+      server.send(200, "text/html", response);
+  }
+}
