@@ -648,3 +648,55 @@ void Server::HandleDataSource()
       )=====";
   server.send(200, "text/html", response);
 }
+
+// метод запуска сервера и инициализации
+void Server::Start()
+{
+  Serial.begin(115200);
+  while (!Serial);
+
+  // Загрузка конфигурации
+  loadConfig();
+  printConfig();
+
+  // Запуск точки доступа
+  WiFi.softAP(config.ap_ssid, config.ap_password, 1, false, 4, false, config.ap_encryption);
+  WiFi.softAPConfig(localIP, gateway, subnet);
+
+  // Попытка подключения к Wi-Fi как клиент
+  if (strlen(config.client_ssid) > 0) 
+  {
+    Serial.println("Попытка подключения к Wi-Fi: " + String(config.client_ssid));
+    WiFi.begin(config.client_ssid, config.client_password);
+    
+    int attempts = 0;
+    while (WiFi.status() != WL_CONNECTED && attempts < 10) 
+    {
+      delay(500);
+      Serial.print(".");
+      attempts++;
+    }
+    
+    if (WiFi.status() == WL_CONNECTED) 
+    {
+      Serial.println("\nПодключено к Wi-Fi!");
+      Serial.print("IP-адрес: ");
+      Serial.println(WiFi.localIP());
+    } 
+    else
+      Serial.println("\nНе удалось подключиться к Wi-Fi");
+  }
+
+
+  // Настройка веб-сервера
+  server.on("/", handleRoot);
+  server.on("/ap_settings", HTTP_POST, handleApSettings);
+  server.on("/client_settings", HTTP_POST, handleClientSettings);
+  server.on("/data_settings", HTTP_POST, handleDataSettings);
+  server.on("/data_source", HTTP_POST, handleDataSource);
+
+  server.begin();
+  Serial.println("Веб сервер запущен!");
+  Serial.print("AP IP адрес: ");
+  Serial.println(WiFi.softAPIP());
+}
