@@ -210,3 +210,27 @@ float* PulsarHandler::GetChannelsValues(const uint8_t *data, size_t dataLength)
     
     return values;
 }
+
+// метод для получения даты и времени
+DateTime PulsarHandler::GetCurrentDateTime(const uint8_t* data, size_t dataLen)
+{
+  DateTime dt;
+  
+  // Проверяем, что данных достаточно
+  if (dataLen < 6 + 6) 
+  {
+    Serial.println("Недостаточно данных");
+    return dt;
+  }
+  
+  const uint8_t *payload = data + 6;
+  
+  dt.year = payload[0];
+  dt.month = payload[1];
+  dt.day = payload[2];
+  dt.hour = payload[3];
+  dt.minute = payload[4];
+  dt.second = payload[5];
+  
+  return dt;
+}
