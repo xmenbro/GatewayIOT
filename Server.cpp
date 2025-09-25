@@ -623,3 +623,28 @@ void Server::HandleDataSettings()
       )=====";
   server.send(200, "text/html", response);
 }
+
+// обработчик настроек источника данных
+void Server::HandleDataSource()
+{
+  String inputMethod = server.arg("inputMethod");
+  String inputManualData = server.arg("inputManualData");
+  
+  config.input_method = (inputMethod == "pulsar");
+
+  saveConfig();
+  String response = R"=====(
+      <!DOCTYPE html>
+      <html>
+      <head>
+          <meta charset="UTF-8">
+          <meta http-equiv="refresh" content="3;url=/">
+          <title>ESP32</title>
+      </head>
+      <body>
+          <h1>Настройки источника данных сохранены!</h1>
+      </body>
+      </html>
+      )=====";
+  server.send(200, "text/html", response);
+}
