@@ -48,3 +48,12 @@ void Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, int delayT
   }
   delay(delayTime);
 }
+
+// метод отправки по UDP через WiFi
+void WiFiUDPSend(String message, byte* ip, const int udpPort, int delayTime)
+{
+  WiFiUDPClient.beginPacket(ip, udpPort);
+  WiFiUDPClient.print(message);
+  WiFiUDPClient.endPacket();
+  delay(delayTime);
+}
