@@ -275,3 +275,59 @@ void PulsarHandler::PrintDateTime(const DateTime dateTime)
     Serial.print("0");
   Serial.println(dateTime.second);
 }
+
+// метод валидации фрейма
+bool PulsarHandler::CheckData(const uint8_t *receivedData, size_t receivedLength, const Frame sentFrame) 
+{
+  if (receivedLength <= 10) 
+  {
+    Serial.println("Frame too short");
+    return false;
+  }
+
+  // ADDRESS
+  for (int i = 0; i < 4; i++) 
+  {
+    if ((receivedData[i] != sentFrame.address[i]) && (sentFrame.address[i] != 0x00)) 
+    {
+      Serial.println("Invalid address");
+      return false;
+    }
+  }
+
+  // FN
+  if (receivedData[4] != sentFrame.fn && receivedData[4] != 0x00) 
+  {
+    Serial.println("Invalid function code");
+    return false;
+  }
+
+  // LEN
+  if (receivedLength < receivedData[5]) 
+  {
+    Serial.println("Invalid length");
+    return false;
+  }
+
+  // ID
+  size_t idPositionInSentFrame = sentFrame.len - 4; // Позиция ID в отправленном фрейме
+  if (sentFrame.id[0] != receivedData[receivedLength - 4] || 
+      sentFrame.id[1] != receivedData[receivedLength - 3]) 
+  {
+    Serial.println("Invalid ID");
+    return false;
+  }
+
+  // CRC
+  uint16_t receivedCrc = (receivedData[receivedLength - 1] << 8) | receivedData[receivedLength - 2];
+  
+  uint16_t calculatedCrc = crc16(receivedData, receivedLength - 2);
+  
+  if (receivedCrc != calculatedCrc) 
+  {
+    Serial.println("Invalid CRC");
+    return false;
+  }
+
+  return true;
+}
