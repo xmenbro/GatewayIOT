@@ -26,5 +26,7 @@ public:
   void WifiTCPSend(String message, byte* ip, const int tcpPort, int delayTime);
   // метод отправки по wifi udp
   void WifiUDPSend(String message, byte* ip, const int udpPort, int delayTime);
-  void Init(); // метод инициализации 
+  void Init(); // метод инициализации
+  // метод подключения к wifi как клиент 
+  wl_status_t ConnectWifi(char* ssid, char* password, bool dhcp, IPAddress ip);
 };

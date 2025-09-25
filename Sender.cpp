@@ -61,5 +61,26 @@ void Sender::WiFiUDPSend(String message, byte* ip, const int udpPort, int delayT
 // метод инициализации 
 void Sender::Init()
 {
-  
+
+}
+
+// метод подключения к wifi как клиент
+wl_status_t Sender::ConnectWifi(char* ssid, char* password, bool dhcp, IPAddress ip = 0)
+{
+  // Попытка подключения к Wi-Fi
+  if (strlen(ssid) > 0) 
+  {
+    if (!dhcp)
+      WiFi.config(ip);
+    
+    WiFi.begin(ssid, password);
+    int attempts = 0;
+    while (WiFi.status() != WL_CONNECTED && attempts < 20) 
+    {
+      delay(500);
+      attempts++;
+    }
+  }
+
+  return WiFi.status();
 }
