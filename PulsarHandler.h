@@ -83,6 +83,7 @@ private:
   uint16_t crc16(void const *data, size_t size);
 public:
 // методы
+  PulsarHandler();
   void Init(); // метод инициализации 
   void Work(); // метод цикличной работы
 };
