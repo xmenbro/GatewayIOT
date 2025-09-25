@@ -117,3 +117,15 @@ void PulsarHandler::GetData(uint8_t* buffer, size_t buffer_size)
     buffer[i++] = mySerial.read();
   }
 }
+
+// метод для извлечения payload
+uint64_t PulsarHandler::GetPayload(uint8_t* data, const size_t len) 
+{
+  uint64_t result = 0;
+
+  for (int i = len - 5; i >= 6; i--) 
+  {
+    result = (result << 8) | data[i];
+  }
+  return result;
+}
