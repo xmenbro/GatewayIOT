@@ -246,3 +246,32 @@ void PulsarHandler::PrintData(uint8_t* data, size_t len)
   }
   Serial.println();
 }
+
+// метод вывода даты и времени
+void PulsarHandler::PrintDateTime(const DateTime dateTime)
+{
+  Serial.println("\nDate and Time:");
+  Serial.print("Date: ");
+  if (dateTime.day < 10) 
+    Serial.print("0");
+  Serial.print(dateTime.day);
+  Serial.print(".");
+  if (dateTime.month < 10) 
+    Serial.print("0");
+  Serial.print(dateTime.month);
+  Serial.print(".");
+  Serial.println(2000 + dateTime.year);
+  
+  Serial.print("Time: ");
+  if (dateTime.hour < 10) 
+    Serial.print("0");
+  Serial.print(dateTime.hour);
+  Serial.print(":");
+  if (dateTime.minute < 10) 
+    Serial.print("0");
+  Serial.print(dateTime.minute);
+  Serial.print(":");
+  if (dateTime.second < 10) 
+    Serial.print("0");
+  Serial.println(dateTime.second);
+}
