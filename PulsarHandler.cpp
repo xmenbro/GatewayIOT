@@ -440,3 +440,18 @@ void PulsarHandler::ReadParams()
 
   delay(5000);
 }
+
+// метод расчета CRC
+uint16_t PulsarHandler::crc16(void const *data, size_t size) 
+{
+  uint8_t i;
+  uint16_t result = 0xFFFF;
+  uint8_t const *buf = (uint8_t const *)data;
+  while (size--) 
+  {
+    result ^= *buf++;
+    for (i = 0; i < 8; i++)
+      result = (result & 1) ? (result >> 1) ^ 0xA001 : result >> 1;
+  }
+  return result;
+}
