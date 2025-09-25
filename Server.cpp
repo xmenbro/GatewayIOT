@@ -266,7 +266,7 @@ void Server::HandleRoot()
           <label for="ethernet">Ethernet</label><br><br>
 
           <!--Жека. добавил select с выбором статического/динамического ip-->
-          <select id = "ipType" name = "ipType" onclick="toggleIpField()">
+          <select id = "ipType" name = "ipType" onchange="toggleIpField()">
                 <option value = "staticIp">Статический IP</option>
                 <option value = "dynamicIp">Динамический IP</option>
             </select><br><br>
@@ -349,7 +349,7 @@ void Server::HandleRoot()
         <fieldset>
             <legend style="font-weight: bold;">Настройки источника данных</legend>
             <label>Способ ввода данных:</label><br>
-            <select id = "inputMethod" name ="inputMethod" onclick="toggleInputManualData()">
+            <select id = "inputMethod" name ="inputMethod" onchange="toggleInputManualData()">
                 <option value="manual">Вручную</option>
                 <option value="pulsar">Датчик</option>
             </select><br><br>
