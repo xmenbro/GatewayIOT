@@ -700,3 +700,9 @@ void Server::Start()
   Serial.print("AP IP адрес: ");
   Serial.println(WiFi.softAPIP());
 }
+
+// метод цикличной работы сервера
+void Server:Work()
+{
+  server.handleClient();
+}
