@@ -464,3 +464,11 @@ uint16_t PulsarHandler::crc16(void const *data, size_t size)
   }
   return result;
 }
+
+// метод чтения всех данных со счетчика
+void PulsarHandler::ReadData()
+{
+  ReadChannels();
+  ReadParams();
+  delay(500);
+}

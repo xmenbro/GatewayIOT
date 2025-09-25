@@ -84,5 +84,5 @@ private:
 public:
 // методы
   PulsarHandler();
-  void ReadData(); // метод цикличной работы
+  void ReadData(); // метод чтения всех данных со счетчика
 };
