@@ -51,3 +51,30 @@ PulsarHandler::PulsarHandler()
     }
   };
 }
+
+// метод сборки фрейма
+size_t PulsarHandler::AssembleFrame(const Frame frame, uint8_t *buffer) 
+{
+    size_t position = 0;
+    
+    // Копируем адрес (4 байта)
+    memcpy(buffer + position, frame.address, 4);
+    position += 4;
+    
+    // Копируем функцию (1 байт)
+    buffer[position++] = frame.fn;
+    
+    // Копируем длину (1 байт)
+    buffer[position++] = frame.len;
+    
+    // Копируем полезные данные (length - 10 байт)
+    size_t payloadLength = frame.len - 10;
+    memcpy(buffer + position, frame.payload, payloadLength);
+    position += payloadLength;
+    
+    // Копируем ID (2 байта)
+    memcpy(buffer + position, frame.id, 2);
+    position += 2;
+    
+    return position; // Возвращаем длину данных для CRC
+}
