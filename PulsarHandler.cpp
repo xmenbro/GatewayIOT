@@ -392,3 +392,51 @@ void PulsarHandler::ReadChannels()
 
   delay(1000);
 }
+
+// метод чтения параметров
+void PulsarHandler::ReadParams()
+{
+  //12 22 36 91 04 0A 01 00 1A 35
+  Frame dateTimeParam;
+  memset(&dateTimeParam, 0, sizeof(Frame));
+
+  dateTimeParam.address[0] = (netAddress >> 24) & 0xFF;
+  dateTimeParam.address[1] = (netAddress >> 16) & 0xFF;
+  dateTimeParam.address[2] = (netAddress >> 8) & 0xFF;
+  dateTimeParam.address[3] = netAddress & 0xFF;
+  dateTimeParam.fn = 0x04;
+  dateTimeParam.len = 0x0A;
+  dateTimeParam.id[0] = 0x01;
+  dateTimeParam.id[1] = 0x00;
+
+  for (int i = 0; i < paramsCount; i++)
+  {
+    SendUart(deviceParams[i].frame);
+    delay(500);
+
+    if (!ReceiveAndProcessData(deviceParams[i].frame, [i](uint8_t* buffer, size_t dataLen) 
+    {
+      uint64_t payload = GetPayload(buffer, dataLen);
+      Serial.print(deviceParams[i].name);
+      Serial.print(": ");
+      Serial.print(payload, DEC);
+      Serial.print(" ");
+      Serial.println(deviceParams[i].unit);
+    })) 
+    {
+      Serial.print("Не удалось считать параметр: ");
+      Serial.println(deviceParams[i].name);
+    }
+    delay(100);
+  }
+
+  SendUart(dateTimeParam);
+  delay(500);
+
+  if (!ReceiveAndProcessData(dateTimeParam, HandleDateTime)) 
+  {
+      Serial.println("Не удалось считать дату и время(");
+  }
+
+  delay(5000);
+}
