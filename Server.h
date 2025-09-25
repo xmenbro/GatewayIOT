@@ -2,6 +2,8 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <EEPROM.h>
+#include "Sender.h"
+#include "PulsarHandler.h"
 
 class Server
 {
@@ -52,6 +54,9 @@ private:
     const char* defaultAPSSID; // SSID точки доступа по умолчанию
     const char* defaultAPPassword; // пароль точки доступа по умолчанию
     String wifiOptions; // список доступных сетей
+    // включение классов
+    Sender sender;
+    PulsarHandler pulsarHandler;
 // методы
     void SaveConfig(); // метод для сохранения в конфиг
     void LoadConfig(); // метод для загрузки данных из конфига
