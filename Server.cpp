@@ -550,3 +550,76 @@ void Server::HandleClientSettings()
       server.send(200, "text/html", response);
   }
 }
+
+// обработчик настроек передачи данных
+void Server::HandleDataSettings() 
+{
+  String connectionType = server.arg("connection");
+  String protocolType = server.arg("protocol");
+  String ipAdressServer = server.arg("ipServer");
+  //23.09.25
+  String portServer = server.arg("portServer");
+  String ipType = server.arg("ipType");
+  String deviceIp = server.arg("localIP");//ЕС ЧЕ не путать deviceIp и localIP по сути одно и тоже
+  String delay = server.arg("periodDataSending");//ЕС ЧЕ не путать periodDataSending и delay
+  //23.09.25
+  String response;
+
+  // Проверки
+  //жека убрал обработчики ipServer и postServer, чтобы переложить обработку на атрибуты тегов
+
+    if (!isValidIP(ipAdressServer))
+    {
+      response = R"=====(
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <meta http-equiv="refresh" content="3;url=/">
+            <title>ESP32</title>
+        </head>
+        <body>
+            <h1>Неверный формат IP адреса!</h1>
+            <p>Адрес должен быть в формате XXX.XXX.XXX.XXX</p>
+            <p>Каждая часть должна быть от 0 до 255</p>
+        </body>
+        </html>
+        )=====";
+
+      server.send(200, "text/html", response);
+      return;
+    }
+
+  config.use_wifi = (connectionType == "wifi");
+  config.use_tcp = (protocolType == "tcp");
+  config.use_ethernet = (connectionType == "ethernet");
+  //сохраняем порт сервера
+  config.use_dhcp = (ipType == "dynamicIp");
+  if(!config.use_dhcp)
+  {
+    strncpy(config.device_ip, deviceIp.c_str(), sizeof(config.device_ip));
+  }
+  config.server_port = (uint16_t)portServer.toInt();
+  //порт сервера
+  config.use_udp = (protocolType == "udp");
+  strncpy(config.server_ip, ipAdressServer.c_str(), sizeof(config.server_ip));
+  //переодичность отправки
+  config.delay = (uint8_t)delay.toInt();
+
+  saveConfig();
+
+  response = R"=====(
+      <!DOCTYPE html>
+      <html>
+      <head>
+          <meta charset="UTF-8">
+          <meta http-equiv="refresh" content="3;url=/">
+          <title>ESP32</title>
+      </head>
+      <body>
+          <h1>Настройки передачи данных сохранены!</h1>
+      </body>
+      </html>
+      )=====";
+  server.send(200, "text/html", response);
+}
