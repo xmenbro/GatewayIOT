@@ -180,3 +180,10 @@ void PulsarHandler::HandleChannels(uint8_t* buffer, size_t dataLen)
   
   delete[] channelValues;
 }
+
+// Обработчик для получения даты и времени
+void PulsarHandler::HandleDateTime(uint8_t* buffer, size_t dataLen)
+{
+  DateTime dateTime = GetCurrentDateTime(buffer, dataLen);
+  PrintDateTime(dateTime);
+}
