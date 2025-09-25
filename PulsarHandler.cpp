@@ -163,3 +163,20 @@ void PulsarHandler::HandleNetAddress(uint8_t* buffer, size_t dataLen)
     netAddress = (netAddress << 8) | buffer[i];
   }
 }
+
+// Обработчик для получения значений каналов
+void PulsarHandler::HandleChannels(uint8_t* buffer, size_t dataLen)
+{
+  float* channelValues = GetChannelsValues(buffer, dataLen);
+  
+  Serial.println("\nChannel values:");
+  for (int i = 0; i < channelsCount; i++) 
+  {
+    Serial.print("Channel ");
+    Serial.print(i + 1);
+    Serial.print(": ");
+    Serial.println(channelValues[i], 6);
+  }
+  
+  delete[] channelValues;
+}
