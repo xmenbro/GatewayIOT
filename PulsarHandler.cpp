@@ -361,3 +361,34 @@ void PulsarHandler::GetNetAddress()
 
   delay(1000);
 }
+
+// метод чтения каналов
+void PulsarHandler::ReadChannels()
+{
+  // запрос на чтение каналов
+  Frame channels;
+  memset(&channels, 0, sizeof(Frame));
+
+  channels.address[0] = (netAddress >> 24) & 0xFF;
+  channels.address[1] = (netAddress >> 16) & 0xFF;
+  channels.address[2] = (netAddress >> 8) & 0xFF;
+  channels.address[3] = netAddress & 0xFF;
+  channels.fn = 0x01;
+  channels.len = 0x0E;
+  channels.payload[0] = 0x3F;  // Маска для 6 каналов
+  channels.payload[1] = 0x00;
+  channels.payload[2] = 0x00;
+  channels.payload[3] = 0x00;
+  channels.id[0] = 0xFE;
+  channels.id[1] = 0xCA;
+
+  SendUart(channels);
+  delay(500);
+
+  if (!ReceiveAndProcessData(channels, HandleChannels)) 
+  {
+    Serial.println("Не удалось считать каналы(");
+  }
+
+  delay(1000);
+}
