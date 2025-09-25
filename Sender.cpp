@@ -15,3 +15,19 @@ void Sender::EthUDPSend(const char* message, byte* ip, const int udpPort, int de
   EthUDPClient.endPacket();
   delay(delayTime);
 }
+// метод отправки по eth tcp
+void Sender::EthTCPSend(const char* message, byte* ip, const int tcpPort, int delayTime)
+{
+  if (EthTCPClient.connect(ip, tcpPort))
+  {
+    EthTCPClient.print(message);
+    EthTCPClient.stop();
+    delay(50);
+  }
+  else
+  {
+    Serial.println("Connection error");
+    EthTCPClient.stop();
+  }
+  delay(delayTime);
+}
