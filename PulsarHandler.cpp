@@ -107,3 +107,13 @@ void PulsarHandler::SendUart(const Frame &frame)
     
     mySerial.flush();
 }
+
+// метод получения данных от устройства
+void PulsarHandler::GetData(uint8_t* buffer, size_t buffer_size) 
+{
+  size_t i = 0;
+  while (mySerial.available() && i < buffer_size) 
+  {
+    buffer[i++] = mySerial.read();
+  }
+}
