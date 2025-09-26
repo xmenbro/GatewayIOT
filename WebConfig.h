@@ -12,8 +12,6 @@
 #define DEFAULT_AP_SSID "ESP32"
 #define DEFAULT_AP_PASSWORD "qwerty123"
 
-using ArduinoWebServer = WebServer;
-
 namespace DotLinkApp
 {
     class WebConfig

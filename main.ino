@@ -1,3 +1,8 @@
+
+#ifdef Server
+#undef Server
+#endif
+
 #include "WebConfig.h"
 
 DotLinkApp::WebConfig webConfig;
