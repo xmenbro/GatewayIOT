@@ -1,5 +1,7 @@
 #include "ServerWeb.h"
 
+using namespace DotLinkApp;
+
 // конструктор по умолчанию
 ServerWeb::ServerWeb() : server(80), EEPROMSize(sizeof(Config)), defaultAPSSID("ESP32"), defaultAPPassword("qwerty123")
 {

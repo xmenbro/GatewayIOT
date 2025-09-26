@@ -1,8 +1,9 @@
-#include "Server.h"
+#include "ServerWeb.h"
+
+DotLinkApp::ServerWeb webServ;
 
 void setup() 
 {
-  Server webServ;
   webServ.Start();
 }
 
