@@ -495,102 +495,26 @@ void Server::HandleClientSettings()
   }
 
   //обработчик пароля клиента заменен на атрибут required maxlength minlength
-  
-
   // Сохранение в конфигурацию
   strncpy(config.client_ssid, ssidClient.c_str(), sizeof(config.client_ssid));
   strncpy(config.client_password, passwordWifiClient.c_str(), sizeof(config.client_password));
   
   saveConfig();
-  
-  // Попытка подключения к Wi-Fi
-  // if (strlen(config.client_ssid) > 0) 
-  // {
-  //   WiFi.begin(config.client_ssid, config.client_password);
-  //   int attempts = 0;
-  //   while (WiFi.status() != WL_CONNECTED && attempts < 20) 
-  //   {
-  //     delay(500);
-  //     attempts++;
-  //   }
-    
-  //   if (WiFi.status() == WL_CONNECTED)
-  //   {
-  //     response = R"=====(
-  //     <!DOCTYPE html>
-  //     <html>
-  //     <head>
-  //         <meta charset="UTF-8">
-  //         <meta http-equiv="refresh" content="3;url=/">
-  //         <title>ESP32</title>
-  //     </head>
-  //     <body>
-  //         <h1>Подключение к Wi-Fi успешно!</h1>
-  //     </body>
-  //     </html>
-  //     )=====";
-  //     server.send(200, "text/html", response);
-  //   }
-  //   else
-  //   {
-  //     response = R"=====(
-  //     <!DOCTYPE html>
-  //     <html>
-  //     <head>
-  //         <meta charset="UTF-8">
-  //         <meta http-equiv="refresh" content="3;url=/">
-  //         <title>ESP32</title>
-  //     </head>
-  //     <body>
-  //         <h1>Не удалось подключиться к Wi-Fi</h1>
-  //     </body>
-  //     </html>
-  //     )=====";
-  //     server.send(200, "text/html", response);
-  //   }
 
-  // } 
-  // else
-  // {
-  //   response = R"=====(
-  //     <!DOCTYPE html>
-  //     <html>
-  //     <head>
-  //         <meta charset="UTF-8">
-  //         <meta http-equiv="refresh" content="3;url=/">
-  //         <title>ESP32</title>
-  //     </head>
-  //     <body>
-  //         <h1>Настройки клиента сохранены!</h1>
-  //     </body>
-  //     </html>
-  //     )=====";
-  //     server.send(200, "text/html", response);
-  // }
-  byte* deviceIP = new byte[4];
-  if (config.device_ip > 0)
-  {
-    int k = 0;
-    int t = 0;
-    for (int i = 0; i < 16; i++)
-    {
-      char buf[4];
-      if (config.device_ip[i] != '.')
-      {
-        buf[k++] = config.device_ip[i];
-      }
-      else
-      {
-        buf[k] = '\0';
-      }
-      k = 0;
-      deviceIP[t++] = atoi(buf);
-    }
-  }
-  sender.ConnectWifi(config.client_ssid, config.client_password,
-  config.use_dhcp, deviceIP);
-
-  delete[] deviceIP;
+  response = R"=====(
+      <!DOCTYPE html>
+      <html>
+      <head>
+          <meta charset="UTF-8">
+          <meta http-equiv="refresh" content="3;url=/">
+          <title>ESP32</title>
+      </head>
+      <body>
+          <h1>Настройки сохранены!</h1>
+      </body>
+      </html>
+      )=====";
+  server.send(200, "text/html", response);
 }
 
 // обработчик настроек передачи данных
@@ -673,8 +597,8 @@ void Server::HandleDataSource()
   String inputManualData = server.arg("inputManualData");
   
   config.input_method = (inputMethod == "pulsar");
-
   saveConfig();
+  
   String response = R"=====(
       <!DOCTYPE html>
       <html>
@@ -689,6 +613,87 @@ void Server::HandleDataSource()
       </html>
       )=====";
   server.send(200, "text/html", response);
+
+  // используем все настройки и отправляем данные на сервер
+  byte* deviceIP = ConvertIPToByte(config.device_ip);
+  byte* serverIP = ConvertIPToByte(config.server_ip);
+  
+  if (config.use_wifi)
+  {
+    // подключение к wifi
+    wl_status_t res = sender.ConnectWifi(config.client_ssid, config.client_password,
+    config.use_dhcp, deviceIP);
+
+    if (res == WL_CONNECTED)
+    {
+      Serial.println("Подключение к Wi-Fi успешно!");
+
+      if (serverIP != nullptr && config.server_port != 0)
+      {
+        if (config.use_tcp)
+        {
+          if (!config.input_method)
+          {
+            sender.WifiTCPSend(inputManualData, serverIP, config.server_port, config.delay);
+          }
+          else
+          {
+            // получить ответ от счетчика и отправить по wifi tcp
+          }
+        }
+        else if (config.use_udp)
+        {
+          if (!config.input_method)
+          {
+            sender.WifiUDPSend(inputManualData, serverIP, config.server_port, config.delay);
+          }
+          else
+          {
+            // получить ответ от счетчика и отправить по wifi udp
+          }
+        }
+      }
+    }
+    else
+    {
+      Serial.println("Не удалось подключиться к Wi-Fi.");
+    }
+
+  }
+  else if (config.use_ethernet)
+  {
+    // подключение по eth
+    sender.ConnectEth(config.use_dhcp, deviceIP);
+
+    if (serverIP != nullptr && config.server_port != 0)
+    {
+      if (config.use_tcp)
+      {
+        if (!config.input_method)
+        {
+          sender.EthTCPSend(inputManualData.c_str(), serverIP, config.server_port, config.delay);
+        }
+        else
+        {
+          // получить ответ от счетчика и отправить по eth tcp
+        }
+      }
+      else if (config.use_udp)
+      {
+        if (!config.input_method)
+        {
+          sender.EthUDPSend(inputManualData.c_str(), serverIP, config.server_port, config.delay);
+        }
+        else
+        {
+          // получить ответ от счетчика и отправить по eth udp
+        }
+      }
+    }
+  }
+
+  delete[] deviceIP;
+  delete[] serverIP;
 }
 
 // метод запуска сервера и инициализации
@@ -698,37 +703,12 @@ void Server::Start()
   while (!Serial);
 
   // Загрузка конфигурации
-  loadConfig();
+  LoadConfig();
   printConfig();
 
   // Запуск точки доступа
   WiFi.softAP(config.ap_ssid, config.ap_password, 1, false, 4, false, config.ap_encryption);
   WiFi.softAPConfig(localIP, gateway, subnet);
-
-  // Попытка подключения к Wi-Fi как клиент
-  if (strlen(config.client_ssid) > 0) 
-  {
-    Serial.println("Попытка подключения к Wi-Fi: " + String(config.client_ssid));
-    WiFi.begin(config.client_ssid, config.client_password);
-    
-    int attempts = 0;
-    while (WiFi.status() != WL_CONNECTED && attempts < 10) 
-    {
-      delay(500);
-      Serial.print(".");
-      attempts++;
-    }
-    
-    if (WiFi.status() == WL_CONNECTED) 
-    {
-      Serial.println("\nПодключено к Wi-Fi!");
-      Serial.print("IP-адрес: ");
-      Serial.println(WiFi.localIP());
-    } 
-    else
-      Serial.println("\nНе удалось подключиться к Wi-Fi");
-  }
-
 
   // Настройка веб-сервера
   server.on("/", handleRoot);
