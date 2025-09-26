@@ -12,7 +12,7 @@ private:
   int tx; // tx pin
   int rx; // rx pin
   int channelsCount; // количество каналов счетчика
-  static int paramsCount; // количество параметров счетчика
+  int paramsCount; // количество параметров счетчика
   uint32_t netAddress; // сетевой адрес счетчика
 
   // Cтруктура фрейма

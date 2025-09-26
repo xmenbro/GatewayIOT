@@ -1,6 +1,3 @@
-#ifndef WEB_CONFIG_H
-#define WEB_CONFIG_H
-
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
@@ -12,72 +9,67 @@
 #define DEFAULT_AP_SSID "ESP32"
 #define DEFAULT_AP_PASSWORD "qwerty123"
 
-namespace DotLinkApp
+class WebConfig 
 {
-    class WebConfig
-    {
-    private:
-    // поля
-        WebServer server; // web server
-        // Структура для хранения настроек
-        struct Config 
-        {
-            //Настрйки точки доступа Wi-Fi
-            char ap_ssid[32];//Имя сети:
-            char ap_password[64];//пароль
-            wifi_auth_mode_t ap_encryption;
-            
-            //настройки Wi-Fi клиента
-            char client_ssid[32];
-            char client_password[64];
-            
-            //настройки передачи данных
-            bool use_wifi;
-            bool use_ethernet;
+private:
+  // поля
+  WebServer server;  // web server
+  // Структура для хранения настроек
+  struct Config 
+  {
+    //Настрйки точки доступа Wi-Fi
+    char ap_ssid[32];      //Имя сети:
+    char ap_password[64];  //пароль
+    wifi_auth_mode_t ap_encryption;
 
-            //Жека добавление настройки динамического ip и поле для порта
-            bool use_dhcp;//dhcp - true / static - false
-            char device_ip[16];//Ip адрес устройства
-            bool use_tcp;
-            bool use_udp;
-            char server_ip[16];
-            uint16_t server_port;//порт сервера
+    //настройки Wi-Fi клиента
+    char client_ssid[32];
+    char client_password[64];
 
-            uint8_t delay;//переодичность отправки данных 
+    //настройки передачи данных
+    bool use_wifi;
+    bool use_ethernet;
 
-            //Настройка источника данных
-            bool input_method;//способ ввода данных - датчик = true / вручную = false
-            
-            bool configured;//true - есть предыдущие настройки
-        };
-        
-        Config config;
-        int EEPROMSize; // размер постоянной памяти
-        const char* defaultAPSSID; // SSID точки доступа по умолчанию
-        const char* defaultAPPassword; // пароль точки доступа по умолчанию
-        String wifiOptions; // список доступных сетей
-        // включение классов
-        Sender sender;
-        PulsarHandler pulsarHandler;
-        
-    // методы
-        void SaveConfig(); // метод для сохранения в конфиг
-        void LoadConfig(); // метод для загрузки данных из конфига
-        void PrintConfig(); // метод для вывода данных из конфига
-        void HandleRoot(); // обработчик главной страницы
-        void HandleAPSettings(); // обработчик настроек точки доступа
-        void HandleClientSettings(); // обработчик настроек вайфай клиента
-        void HandleDataSettings(); // обработчик настроек передачи данных
-        void HandleDataSource(); // обработчик настроек источника данных
-        bool IsValidIP(const String ip); // метод валидации айпи
-        byte* ConvertIPToByte(char* ip); // метод конвертации ip в массив byte
-        
-    public:
-    // методы
-        WebConfig();
-        void Start(); // метод запуска сервера и инициализации
-        void Work(); // метод цикличной работы сервера
-    };
-}
+    //Жека добавление настройки динамического ip и поле для порта
+    bool use_dhcp;       //dhcp - true / static - false
+    char device_ip[16];  //Ip адрес устройства
+    bool use_tcp;
+    bool use_udp;
+    char server_ip[16];
+    uint16_t server_port;  //порт сервера
 
-#endif
+    uint8_t delay;  //переодичность отправки данных
+
+    //Настройка источника данных
+    bool input_method;  //способ ввода данных - датчик = true / вручную = false
+
+    bool configured;  //true - есть предыдущие настройки
+  };
+
+  Config config;
+  int EEPROMSize;                 // размер постоянной памяти
+  const char* defaultAPSSID;      // SSID точки доступа по умолчанию
+  const char* defaultAPPassword;  // пароль точки доступа по умолчанию
+  String wifiOptions;             // список доступных сетей
+  // включение классов
+  Sender sender;
+  PulsarHandler pulsarHandler;
+
+  // методы
+  void SaveConfig();                // метод для сохранения в конфиг
+  void LoadConfig();                // метод для загрузки данных из конфига
+  void PrintConfig();               // метод для вывода данных из конфига
+  void HandleRoot();                // обработчик главной страницы
+  void HandleAPSettings();          // обработчик настроек точки доступа
+  void HandleClientSettings();      // обработчик настроек вайфай клиента
+  void HandleDataSettings();        // обработчик настроек передачи данных
+  void HandleDataSource();          // обработчик настроек источника данных
+  bool IsValidIP(const String ip);  // метод валидации айпи
+  byte* ConvertIPToByte(char* ip);  // метод конвертации ip в массив byte
+
+public:
+  // методы
+  WebConfig();
+  void Start();  // метод запуска сервера и инициализации
+  void Work();   // метод цикличной работы сервера
+};
