@@ -67,6 +67,7 @@ private:
     void HandleDataSettings(); // обработчик настроек передачи данных
     void HandleDataSource(); // обработчик настроек источника данных
     bool IsValidIP(); // метод валидации айпи
+    byte* ConvertIPToByte(char* ip); // метод конвертации ip в массив byte
 public:
 // методы
     Server();

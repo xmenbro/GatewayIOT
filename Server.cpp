@@ -129,6 +129,24 @@ bool Server::IsValidIP(const String ip)
   return true;
 }
 
+// метод конвертации ip в массив byte
+byte* ConvertIPToByte(char* ip)
+{
+  if (ip == nullptr || strlen(ip) == 0) 
+    return nullptr;
+    
+  byte* IPbytes = new byte[4];
+  int b1, b2, b3, b4;
+    
+  int res = sscanf(ip, "%d.%d.%d.%d", &b1, &b2, &b3, &b4);
+  IPbytes[0] = static_cast<byte>(b1);
+  IPbytes[1] = static_cast<byte>(b2);
+  IPbytes[2] = static_cast<byte>(b3);
+  IPbytes[3] = static_cast<byte>(b4);
+
+  return IPbytes;
+}
+
 // Обработчик главной страницы
 void Server::HandleRoot() 
 {
@@ -486,69 +504,93 @@ void Server::HandleClientSettings()
   saveConfig();
   
   // Попытка подключения к Wi-Fi
-  if (strlen(config.client_ssid) > 0) 
-  {
-    WiFi.begin(config.client_ssid, config.client_password);
-    int attempts = 0;
-    while (WiFi.status() != WL_CONNECTED && attempts < 20) 
-    {
-      delay(500);
-      attempts++;
-    }
+  // if (strlen(config.client_ssid) > 0) 
+  // {
+  //   WiFi.begin(config.client_ssid, config.client_password);
+  //   int attempts = 0;
+  //   while (WiFi.status() != WL_CONNECTED && attempts < 20) 
+  //   {
+  //     delay(500);
+  //     attempts++;
+  //   }
     
-    if (WiFi.status() == WL_CONNECTED)
-    {
-      response = R"=====(
-      <!DOCTYPE html>
-      <html>
-      <head>
-          <meta charset="UTF-8">
-          <meta http-equiv="refresh" content="3;url=/">
-          <title>ESP32</title>
-      </head>
-      <body>
-          <h1>Подключение к Wi-Fi успешно!</h1>
-      </body>
-      </html>
-      )=====";
-      server.send(200, "text/html", response);
-    }
-    else
-    {
-      response = R"=====(
-      <!DOCTYPE html>
-      <html>
-      <head>
-          <meta charset="UTF-8">
-          <meta http-equiv="refresh" content="3;url=/">
-          <title>ESP32</title>
-      </head>
-      <body>
-          <h1>Не удалось подключиться к Wi-Fi</h1>
-      </body>
-      </html>
-      )=====";
-      server.send(200, "text/html", response);
-    }
+  //   if (WiFi.status() == WL_CONNECTED)
+  //   {
+  //     response = R"=====(
+  //     <!DOCTYPE html>
+  //     <html>
+  //     <head>
+  //         <meta charset="UTF-8">
+  //         <meta http-equiv="refresh" content="3;url=/">
+  //         <title>ESP32</title>
+  //     </head>
+  //     <body>
+  //         <h1>Подключение к Wi-Fi успешно!</h1>
+  //     </body>
+  //     </html>
+  //     )=====";
+  //     server.send(200, "text/html", response);
+  //   }
+  //   else
+  //   {
+  //     response = R"=====(
+  //     <!DOCTYPE html>
+  //     <html>
+  //     <head>
+  //         <meta charset="UTF-8">
+  //         <meta http-equiv="refresh" content="3;url=/">
+  //         <title>ESP32</title>
+  //     </head>
+  //     <body>
+  //         <h1>Не удалось подключиться к Wi-Fi</h1>
+  //     </body>
+  //     </html>
+  //     )=====";
+  //     server.send(200, "text/html", response);
+  //   }
 
-  } 
-  else
+  // } 
+  // else
+  // {
+  //   response = R"=====(
+  //     <!DOCTYPE html>
+  //     <html>
+  //     <head>
+  //         <meta charset="UTF-8">
+  //         <meta http-equiv="refresh" content="3;url=/">
+  //         <title>ESP32</title>
+  //     </head>
+  //     <body>
+  //         <h1>Настройки клиента сохранены!</h1>
+  //     </body>
+  //     </html>
+  //     )=====";
+  //     server.send(200, "text/html", response);
+  // }
+  byte* deviceIP = new byte[4];
+  if (config.device_ip > 0)
   {
-    response = R"=====(
-      <!DOCTYPE html>
-      <html>
-      <head>
-          <meta charset="UTF-8">
-          <meta http-equiv="refresh" content="3;url=/">
-          <title>ESP32</title>
-      </head>
-      <body>
-          <h1>Настройки клиента сохранены!</h1>
-      </body>
-      </html>
-      )=====";
-      server.send(200, "text/html", response);
+    int k = 0;
+    int t = 0;
+    for (int i = 0; i < 16; i++)
+    {
+      char buf[4];
+      if (config.device_ip[i] != '.')
+      {
+        buf[k++] = config.device_ip[i];
+      }
+      else
+      {
+        buf[k] = '\0';
+      }
+      k = 0;
+      deviceIP[t++] = atoi(buf);
+    }
   }
+  sender.ConnectWifi(config.client_ssid, config.client_password,
+  config.use_dhcp, deviceIP);
+
+  delete[] deviceIP;
 }
 
 // обработчик настроек передачи данных
