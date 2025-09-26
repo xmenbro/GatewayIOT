@@ -598,7 +598,7 @@ void Server::HandleDataSource()
   
   config.input_method = (inputMethod == "pulsar");
   saveConfig();
-  
+
   String response = R"=====(
       <!DOCTYPE html>
       <html>

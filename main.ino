@@ -1,9 +1,12 @@
-void setup() {
-  // put your setup code here, to run once:
+#include "Server.h"
 
+void setup() 
+{
+  Server webServ;
+  webServ.Start();
 }
 
-void loop() {
-  // put your main code here, to run repeatedly:
-
+void loop() 
+{
+  webServ.Work();
 }
