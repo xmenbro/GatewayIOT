@@ -68,7 +68,7 @@ void Sender::Init()
 }
 
 // метод подключения к wifi как клиент
-wl_status_t Sender::ConnectWifi(char* ssid, char* password, bool dhcp, IPAddress ip = 0)
+wl_status_t Sender::ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip)
 {
   // Попытка подключения к Wi-Fi
   if (strlen(ssid) > 0) 
@@ -89,7 +89,7 @@ wl_status_t Sender::ConnectWifi(char* ssid, char* password, bool dhcp, IPAddress
 }
 
 // метод подлючения к eth
-void Sender::ConnectEth(bool dhcp, byte* ip = nullptr)
+void Sender::ConnectEth(bool dhcp, byte* ip)
 {
   Ethernet.init(CS);
 

@@ -28,7 +28,7 @@ public:
   void WifiUDPSend(String message, byte* ip, const int udpPort, int delayTime);
   void Init(); // метод инициализации
   // метод подключения к wifi как клиент 
-  wl_status_t ConnectWifi(char* ssid, char* password, bool dhcp, IPAddress ip);
+  wl_status_t ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip);
   // метод подключения к eth
   void ConnectEth(bool dhcp, byte* ip);
 };
