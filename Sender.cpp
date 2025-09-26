@@ -1,14 +1,10 @@
 #include "Sender.h"
 
 // конструктор по умолчанию
-Sender::Sender()
-{
-  CS = 10;
-  mac = {0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED};
-}
+Sender::Sender() : CS(10), mac{0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED} {}
 
 // метод отправки по eth udp
-void Sender::EthUDPSend(const char* message, byte* ip, const int udpPort, int delayTime)
+void Sender::EthUDPSend(const char* message, byte* ip, const int udpPort, uint8_t delayTime)
 {
   EthUDPClient.begin(udpPort);
   EthUDPClient.beginPacket(ip, udpPort);
@@ -18,7 +14,7 @@ void Sender::EthUDPSend(const char* message, byte* ip, const int udpPort, int de
 }
 
 // метод отправки по eth tcp
-void Sender::EthTCPSend(const char* message, byte* ip, const int tcpPort, int delayTime)
+void Sender::EthTCPSend(const char* message, byte* ip, const int tcpPort, uint8_t delayTime)
 {
   if (EthTCPClient.connect(ip, tcpPort))
   {
@@ -35,7 +31,7 @@ void Sender::EthTCPSend(const char* message, byte* ip, const int tcpPort, int de
 }
 
 // метод отправки по TCP через WiFi
-void Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, int delayTime)
+void Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t delayTime)
 {
   if(WiFiTCPClient.connect(ip, tcpPort))
   {
@@ -52,19 +48,13 @@ void Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, int delayT
 }
 
 // метод отправки по UDP через WiFi
-void Sender::WiFiUDPSend(String message, byte* ip, const int udpPort, int delayTime)
+void Sender::WiFiUDPSend(String message, byte* ip, const int udpPort, uint8_t delayTime)
 {
   WiFiUDPClient.begin(udpPort);
   WiFiUDPClient.beginPacket(ip, udpPort);
   WiFiUDPClient.print(message);
   WiFiUDPClient.endPacket();
   delay(delayTime);
-}
-
-// метод инициализации 
-void Sender::Init()
-{
-
 }
 
 // метод подключения к wifi как клиент

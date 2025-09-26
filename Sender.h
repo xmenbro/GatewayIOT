@@ -10,7 +10,7 @@ class Sender
 private:
 //поля
   int CS; // пин для подключения модуля eth
-  byte mac[]; // физический адрес модуля
+  byte mac[6]; // физический адрес модуля
   EthernetClient EthTCPClient; // клиент eth tcp
   EthernetUDP EthUDPClient; // клиент eth udp
   WiFiClient WiFiTCPClient; // клиент wifi tcp
@@ -23,10 +23,9 @@ public:
   // метод отправки по eth tcp
   void EthTCPSend(const char* message, byte* ip, const int tcpPort, uint8_t delayTime);
   // метод отправки по wifi tcp
-  void WifiTCPSend(String message, byte* ip, const int tcpPort, uint8_t delayTime);
+  void WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t delayTime);
   // метод отправки по wifi udp
-  void WifiUDPSend(String message, byte* ip, const int udpPort, uint8_t delayTime);
-  void Init(); // метод инициализации
+  void WiFiUDPSend(String message, byte* ip, const int udpPort, uint8_t delayTime);
   // метод подключения к wifi как клиент 
   wl_status_t ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip);
   // метод подключения к eth
