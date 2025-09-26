@@ -8,11 +8,11 @@ class PulsarHandler
 {
 private:
 // поля
-  HardwareSerial pulsarUART; // UART для общения МК со счетчиком
-  const int tx; // tx pin
-  const int rx; // rx pin
-  const int channelsCount; // количество каналов счетчика
-  const int paramsCount; // количество параметров счетчика
+  HardwareSerial& pulsarUART; // UART для общения МК со счетчиком
+  int tx; // tx pin
+  int rx; // rx pin
+  int channelsCount; // количество каналов счетчика
+  static int paramsCount; // количество параметров счетчика
   uint32_t netAddress; // сетевой адрес счетчика
 
   // Cтруктура фрейма
@@ -45,12 +45,12 @@ private:
     const char* unit;
   };
 
-  DeviceParam deviceParams[paramsCount]; // массив параметров с названиями
+  DeviceParam* deviceParams; // массив параметров с названиями
 // методы
   // метод сборки фрейма
   size_t AssembleFrame(const Frame frame, uint8_t *buffer);
   // метод отправки данных
-  void SendUart(const Frame &frame);
+  void SendUart(const Frame frame);
   // метод получения данных от устройства
   void GetData(uint8_t* buffer, size_t buffer_size);
   // метод для извлечения payload
@@ -81,8 +81,11 @@ private:
   void ReadParams();
   // метод расчета CRC
   uint16_t crc16(void const *data, size_t size);
+  // метод инициализации параметров устройства
+  void InitDeviceParams();
 public:
 // методы
-  PulsarHandler();
+  PulsarHandler(HardwareSerial& serial = Serial1); // конструктор
+  ~PulsarHandler(); // деструктор
   void ReadData(); // метод чтения всех данных со счетчика
 };

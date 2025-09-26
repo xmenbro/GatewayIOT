@@ -1,16 +1,34 @@
 #include "PulsarHandler.h"
 
 // конструктор по умолчанию
-PulsarHandler::PulsarHandler()
+PulsarHandler::PulsarHandler(HardwareSerial& serial): pulsarUART(serial), tx(11), rx(10), channelsCount(6), netAddress(0)
 {
-  pulsarUART(1);
-  tx = 11;
-  rx = 10;
-  channelsCount = 6;
-  paramsCount = 6;
+  deviceParams = new DeviceParam[paramsCount];
 
-  // Массив параметров с названиями
-  deviceParams[paramsCount] = 
+  Serial.begin(115200);
+  delay(500);
+  pulsarUART.begin(9600, SERIAL_8N1, rx, tx);
+  delay(500);
+  
+  GetNetAddress();
+  
+  // инициализируем параметры после получения адреса
+  InitDeviceParams();
+  
+  Serial.print("Network Address (HEX): 0x");
+  Serial.println(netAddress, HEX);
+}
+
+// деструктор
+PulsarHandler::~PulsarHandler()
+{
+  delete[] deviceParams;
+}
+
+// метод инициализации параметров устройства
+void PulsarHandler::InitDeviceParams()
+{
+  DeviceParam params[paramsCount] = 
   {
     {
       {{(netAddress >> 24) & 0xFF, (netAddress >> 16) & 0xFF, (netAddress >> 8) & 0xFF, netAddress & 0xFF}, 
@@ -42,7 +60,6 @@ PulsarHandler::PulsarHandler()
       "Время наработки",
       "ч"
     },
-    //12 22 36 91 0A 0C 09 00 01 00 41 A9
     {
       {{(netAddress >> 24) & 0xFF, (netAddress >> 16) & 0xFF, (netAddress >> 8) & 0xFF, netAddress & 0xFF},
       0x0A, 0x0C, {0x09, 0x00}, {0x01, 0x00}},
@@ -51,14 +68,11 @@ PulsarHandler::PulsarHandler()
     }
   };
 
-  Serial.begin(115200);
-  delay(500);
-  mySerial.begin(9600, SERIAL_8N1, rx, tx);
-  delay(500);
-  
-  GetNetAddress();
-  Serial.print("Network Address (HEX): 0x");
-  Serial.println(netAddress, HEX);
+  // копируем в динамический массив
+  for(int i = 0; i < paramsCount; i++) 
+  {
+    deviceParams[i] = params[i];
+  }
 }
 
 // метод сборки фрейма
@@ -89,7 +103,7 @@ size_t PulsarHandler::AssembleFrame(const Frame frame, uint8_t *buffer)
 }
 
 // метод отправки данных
-void PulsarHandler::SendUart(const Frame &frame) 
+void PulsarHandler::SendUart(const Frame frame) 
 { 
     // Собираем все данные (кроме CRC) в буфер
     uint8_t buffer[255];
@@ -105,7 +119,7 @@ void PulsarHandler::SendUart(const Frame &frame)
     fullFrame[dataLength + 1] = crcValue >> 8;  // Старший байт CRC
 
     Serial.println("\nSending:");
-    mySerial.write(fullFrame, sizeof(fullFrame));
+    pulsarUART.write(fullFrame, sizeof(fullFrame));
     
     for (size_t i = 0; i < sizeof(fullFrame); i++) 
     {
@@ -114,16 +128,16 @@ void PulsarHandler::SendUart(const Frame &frame)
     }
     Serial.println();
     
-    mySerial.flush();
+    pulsarUART.flush();
 }
 
 // метод получения данных от устройства
 void PulsarHandler::GetData(uint8_t* buffer, size_t buffer_size) 
 {
   size_t i = 0;
-  while (mySerial.available() && i < buffer_size) 
+  while (pulsarUART.available() && i < buffer_size) 
   {
-    buffer[i++] = mySerial.read();
+    buffer[i++] = pulsarUART.read();
   }
 }
 
@@ -142,7 +156,7 @@ uint64_t PulsarHandler::GetPayload(uint8_t* data, const size_t len)
 // Универсальный метод для получения и обработки данных
 bool PulsarHandler::ReceiveAndProcessData(const Frame frame, std::function<void(uint8_t*, size_t)> handler)
 {
-  size_t dataLen = mySerial.available();
+  size_t dataLen = pulsarUART.available();
   uint8_t* buffer = new uint8_t[dataLen];
   bool success = false;
   
@@ -221,7 +235,7 @@ float* PulsarHandler::GetChannelsValues(const uint8_t *data, size_t dataLength)
 }
 
 // метод для получения даты и времени
-DateTime PulsarHandler::GetCurrentDateTime(const uint8_t* data, size_t dataLen)
+PulsarHandler::DateTime PulsarHandler::GetCurrentDateTime(const uint8_t* data, size_t dataLen)
 {
   DateTime dt;
   
@@ -363,7 +377,9 @@ void PulsarHandler::GetNetAddress()
   SendUart(addressRequest);
   delay(500);
 
-  if (!ReceiveAndProcessData(addressRequest, HandleNetAddress)) 
+  if (!ReceiveAndProcessData(addressRequest, [this](uint8_t* buffer, size_t dataLen) {
+    HandleNetAddress(buffer, dataLen);
+  })) 
   {
     Serial.println("Не удалось получить сетевой адрес(");
   }
@@ -394,7 +410,9 @@ void PulsarHandler::ReadChannels()
   SendUart(channels);
   delay(500);
 
-  if (!ReceiveAndProcessData(channels, HandleChannels)) 
+  if (!ReceiveAndProcessData(channels, [this](uint8_t* buffer, size_t dataLen) {
+    HandleChannels(buffer, dataLen);
+  })) 
   {
     Serial.println("Не удалось считать каналы(");
   }
@@ -423,14 +441,15 @@ void PulsarHandler::ReadParams()
     SendUart(deviceParams[i].frame);
     delay(500);
 
-    if (!ReceiveAndProcessData(deviceParams[i].frame, [i](uint8_t* buffer, size_t dataLen) 
+    int paramIndex = i; // сохраняем индекс для лямбды
+    if (!ReceiveAndProcessData(deviceParams[i].frame, [this, paramIndex](uint8_t* buffer, size_t dataLen) 
     {
       uint64_t payload = GetPayload(buffer, dataLen);
-      Serial.print(deviceParams[i].name);
+      Serial.print(deviceParams[paramIndex].name);
       Serial.print(": ");
       Serial.print(payload, DEC);
       Serial.print(" ");
-      Serial.println(deviceParams[i].unit);
+      Serial.println(deviceParams[paramIndex].unit);
     })) 
     {
       Serial.print("Не удалось считать параметр: ");
@@ -442,7 +461,9 @@ void PulsarHandler::ReadParams()
   SendUart(dateTimeParam);
   delay(500);
 
-  if (!ReceiveAndProcessData(dateTimeParam, HandleDateTime)) 
+  if (!ReceiveAndProcessData(dateTimeParam, [this](uint8_t* buffer, size_t dataLen) {
+    HandleDateTime(buffer, dataLen);
+  })) 
   {
       Serial.println("Не удалось считать дату и время(");
   }
