@@ -1,14 +1,14 @@
-#include "ServerWeb.h"
+#include "WebConfig.h"
 
 using namespace DotLinkApp;
 
 // конструктор по умолчанию
-ServerWeb::ServerWeb() : server(80), EEPROMSize(sizeof(Config)), defaultAPSSID("ESP32"), defaultAPPassword("qwerty123")
+WebConfig::WebConfig() : server(80), EEPROMSize(sizeof(Config)), defaultAPSSID("ESP32"), defaultAPPassword("qwerty123")
 {
 }
 
 // метод для сохранения в конфиг
-void ServerWeb::SaveConfig() 
+void WebConfig::SaveConfig() 
 {
   EEPROM.begin(EEPROM_SIZE);
   EEPROM.put(0, config);
@@ -18,7 +18,7 @@ void ServerWeb::SaveConfig()
 }
 
 // метод для загрузки данных из конфига
-void ServerWeb::LoadConfig() 
+void WebConfig::LoadConfig() 
 {
   EEPROM.begin(EEPROM_SIZE);
   EEPROM.get(0, config);
@@ -68,7 +68,7 @@ void ServerWeb::LoadConfig()
 }
 
 // метод для вывода данных из конфига
-void ServerWeb::PrintConfig() 
+void WebConfig::PrintConfig() 
 {
   Serial.println("=== Текущая конфигурация ===");
   Serial.println("AP SSID: " + String(config.ap_ssid));
@@ -90,7 +90,7 @@ void ServerWeb::PrintConfig()
 }
 
 // метод валидации айпи
-bool ServerWeb::IsValidIP(const String ip) 
+bool WebConfig::IsValidIP(const String ip) 
 {
   int part1, part2, part3, part4;
   int dots = 0;
@@ -124,7 +124,7 @@ bool ServerWeb::IsValidIP(const String ip)
 }
 
 // метод конвертации ip в массив byte
-byte* ServerWeb::ConvertIPToByte(char* ip)
+byte* WebConfig::ConvertIPToByte(char* ip)
 {
   if (ip == nullptr || strlen(ip) == 0) 
     return nullptr;
@@ -146,7 +146,7 @@ byte* ServerWeb::ConvertIPToByte(char* ip)
 }
 
 // Обработчик главной страницы
-void ServerWeb::HandleRoot() 
+void WebConfig::HandleRoot() 
 {
   wifiOptions = "<option value=\"\">---Выберите сеть---</option>";
   int n = WiFi.scanNetworks();
@@ -404,7 +404,7 @@ void ServerWeb::HandleRoot()
 }
 
 // обработчик настроек точки доступа
-void ServerWeb::HandleAPSettings() 
+void WebConfig::HandleAPSettings() 
 {
   String networkNameAccessPoint = server.arg("wifiName");
   String typeEncryptAccessPoint = server.arg("typeEncrypt");
@@ -454,7 +454,7 @@ void ServerWeb::HandleAPSettings()
 }
 
 // обработчик настроек вайфай клиента
-void ServerWeb::HandleClientSettings() 
+void WebConfig::HandleClientSettings() 
 {
   String ssidClient = server.arg("wifiList");
   String passwordWifiClient = server.arg("passwordClient");
@@ -504,7 +504,7 @@ void ServerWeb::HandleClientSettings()
 }
 
 // обработчик настроек передачи данных
-void ServerWeb::HandleDataSettings() 
+void WebConfig::HandleDataSettings() 
 {
   String connectionType = server.arg("connection");
   String protocolType = server.arg("protocol");
@@ -572,7 +572,7 @@ void ServerWeb::HandleDataSettings()
 }
 
 // обработчик настроек источника данных
-void ServerWeb::HandleDataSource()
+void WebConfig::HandleDataSource()
 {
   String inputMethod = server.arg("inputMethod");
   String inputManualData = server.arg("inputManualData");
@@ -686,7 +686,7 @@ void ServerWeb::HandleDataSource()
 }
 
 // метод запуска сервера и инициализации
-void ServerWeb::Start()
+void WebConfig::Start()
 {
   Serial.begin(115200);
   while (!Serial);
@@ -704,11 +704,11 @@ void ServerWeb::Start()
   WiFi.softAPConfig(localIP, gateway, subnet);
 
   // Настройка веб-сервера
-  server.on("/", std::bind(&ServerWeb::HandleRoot, this));
-  server.on("/ap_settings", HTTP_POST, std::bind(&ServerWeb::HandleAPSettings, this));
-  server.on("/client_settings", HTTP_POST, std::bind(&ServerWeb::HandleClientSettings, this));
-  server.on("/data_settings", HTTP_POST, std::bind(&ServerWeb::HandleDataSettings, this));
-  server.on("/data_source", HTTP_POST, std::bind(&ServerWeb::HandleDataSource, this));
+  server.on("/", std::bind(&WebConfig::HandleRoot, this));
+  server.on("/ap_settings", HTTP_POST, std::bind(&WebConfig::HandleAPSettings, this));
+  server.on("/client_settings", HTTP_POST, std::bind(&WebConfig::HandleClientSettings, this));
+  server.on("/data_settings", HTTP_POST, std::bind(&WebConfig::HandleDataSettings, this));
+  server.on("/data_source", HTTP_POST, std::bind(&WebConfig::HandleDataSource, this));
 
   server.begin();
   Serial.println("Веб сервер запущен!");
@@ -717,7 +717,7 @@ void ServerWeb::Start()
 }
 
 // метод цикличной работы сервера
-void ServerWeb::Work()
+void WebConfig::Work()
 {
   server.handleClient();
 }

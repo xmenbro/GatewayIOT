@@ -1,5 +1,5 @@
-#ifndef SERVER_WEB_H
-#define SERVER_WEB_H
+#ifndef WEB_CONFIG_H
+#define WEB_CONFIG_H
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -16,7 +16,7 @@ using ArduinoWebServer = WebServer;
 
 namespace DotLinkApp
 {
-    class ServerWeb
+    class WebConfig
     {
     private:
     // поля
@@ -76,7 +76,7 @@ namespace DotLinkApp
         
     public:
     // методы
-        ServerWeb();
+        WebConfig();
         void Start(); // метод запуска сервера и инициализации
         void Work(); // метод цикличной работы сервера
     };

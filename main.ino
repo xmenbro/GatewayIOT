@@ -1,13 +1,13 @@
-#include "ServerWeb.h"
+#include "WebConfig.h"
 
-DotLinkApp::ServerWeb webServ;
+DotLinkApp::WebConfig webConfig;
 
 void setup() 
 {
-  webServ.Start();
+  webConfig.Start();
 }
 
 void loop() 
 {
-  webServ.Work();
+  webConfig.Work();
 }
