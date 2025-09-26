@@ -19,13 +19,13 @@ public:
 //методы
   Sender(); // конструктор
   // метод отправки по eth udp
-  void EthUDPSend(const char* message, byte* ip, const int udpPort, int delayTime);
+  void EthUDPSend(const char* message, byte* ip, const int udpPort, uint8_t delayTime);
   // метод отправки по eth tcp
-  void EthTCPSend(const char* message, byte* ip, const int tcpPort, int delayTime);
+  void EthTCPSend(const char* message, byte* ip, const int tcpPort, uint8_t delayTime);
   // метод отправки по wifi tcp
-  void WifiTCPSend(String message, byte* ip, const int tcpPort, int delayTime);
+  void WifiTCPSend(String message, byte* ip, const int tcpPort, uint8_t delayTime);
   // метод отправки по wifi udp
-  void WifiUDPSend(String message, byte* ip, const int udpPort, int delayTime);
+  void WifiUDPSend(String message, byte* ip, const int udpPort, uint8_t delayTime);
   void Init(); // метод инициализации
   // метод подключения к wifi как клиент 
   wl_status_t ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip);
