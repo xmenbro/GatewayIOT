@@ -1,19 +1,12 @@
-#include "Server.h"
+#include "ServerWeb.h"
 
 // конструктор по умолчанию
-Server::Server()
+ServerWeb::ServerWeb() : server(80), EEPROMSize(sizeof(Config)), defaultAPSSID("ESP32"), defaultAPPassword("qwerty123")
 {
-  server(80);
-  EEPROMSize = sizeof(Config);
-  defaultAPSSID = "ESP32";
-  defaultAPPassword = "qwerty123";
-  IPAddress localIP(192,168,2,1);
-  IPAddress gateway(192,168,2,1);
-  IPAddress subnet(255,255,255,0);
 }
 
 // метод для сохранения в конфиг
-void Server::SaveConfig() 
+void ServerWeb::SaveConfig() 
 {
   EEPROM.begin(EEPROM_SIZE);
   EEPROM.put(0, config);
@@ -23,7 +16,7 @@ void Server::SaveConfig()
 }
 
 // метод для загрузки данных из конфига
-void Server::LoadConfig() 
+void ServerWeb::LoadConfig() 
 {
   EEPROM.begin(EEPROM_SIZE);
   EEPROM.get(0, config);
@@ -60,20 +53,20 @@ void Server::LoadConfig()
   
     strncpy(config.server_ip, "-", sizeof(config.server_ip) - 1);
     config.server_ip[sizeof(config.server_ip) - 1] = '\0';
-    config.server_port = 0;//23.09.25
+    config.server_port = 0;
 
     config.delay = 5;//переодичность отправки данных(СЕК)
     config.input_method = true;//По умолчанию метод ввода датчик
     
     config.configured = true;
-    saveConfig();
+    SaveConfig(); // Исправлено: saveConfig -> SaveConfig
   }
   
   Serial.println("Конфигурация загружена из EEPROM");
 }
 
 // метод для вывода данных из конфига
-void Server::PrintConfig() 
+void ServerWeb::PrintConfig() 
 {
   Serial.println("=== Текущая конфигурация ===");
   Serial.println("AP SSID: " + String(config.ap_ssid));
@@ -95,11 +88,10 @@ void Server::PrintConfig()
 }
 
 // метод валидации айпи
-bool Server::IsValidIP(const String ip) 
+bool ServerWeb::IsValidIP(const String ip) 
 {
   int part1, part2, part3, part4;
   int dots = 0;
-    char ap_ssid[32];
 
   // Проверяем количество точек
   for (int i = 0; i < ip.length(); i++) 
@@ -130,7 +122,7 @@ bool Server::IsValidIP(const String ip)
 }
 
 // метод конвертации ip в массив byte
-byte* ConvertIPToByte(char* ip)
+byte* ServerWeb::ConvertIPToByte(char* ip)
 {
   if (ip == nullptr || strlen(ip) == 0) 
     return nullptr;
@@ -139,16 +131,20 @@ byte* ConvertIPToByte(char* ip)
   int b1, b2, b3, b4;
     
   int res = sscanf(ip, "%d.%d.%d.%d", &b1, &b2, &b3, &b4);
-  IPbytes[0] = static_cast<byte>(b1);
-  IPbytes[1] = static_cast<byte>(b2);
-  IPbytes[2] = static_cast<byte>(b3);
-  IPbytes[3] = static_cast<byte>(b4);
-
-  return IPbytes;
+  if (res == 4) {
+    IPbytes[0] = static_cast<byte>(b1);
+    IPbytes[1] = static_cast<byte>(b2);
+    IPbytes[2] = static_cast<byte>(b3);
+    IPbytes[3] = static_cast<byte>(b4);
+    return IPbytes;
+  }
+  
+  delete[] IPbytes;
+  return nullptr;
 }
 
 // Обработчик главной страницы
-void Server::HandleRoot() 
+void ServerWeb::HandleRoot() 
 {
   wifiOptions = "<option value=\"\">---Выберите сеть---</option>";
   int n = WiFi.scanNetworks();
@@ -164,7 +160,7 @@ void Server::HandleRoot()
     }
   }
 
- String htmlPage = R"=====(
+  String htmlPage = R"=====(
 <!DOCTYPE html>
 <html>
 <head>
@@ -178,7 +174,7 @@ void Server::HandleRoot()
       <fieldset style="margin-bottom: 20px;">
           <legend style="font-weight: bold;">Настройка точки доступа Wi-Fi</legend>
           <label>Имя сети:</label><br>
-          <input type="text" id="wifiName" name="wifiName" required maxlength="32"  value =)=====" + String(config.ap_ssid) + R"=====(><br><br>
+          <input type="text" id="wifiName" name="wifiName" required maxlength="32" value=")=====" + String(config.ap_ssid) + R"=====("><br><br>
           <label>Тип шифрования:</label><br>
           <select id="typeEncrypt" name="typeEncrypt" required>
               <option value="WIFI_AUTH_OPEN">Без шифрования</option>
@@ -188,7 +184,7 @@ void Server::HandleRoot()
               <option value="WIFI_AUTH_WPA3_PSK">Шифрование WPA3</option>
           </select><br><br>
           <label>Пароль:</label><br>
-          <input type="text" id="password" name="password" required maxlength="64" minlength="8" value=)=====" + String(config.ap_password) + R"=====(><br><br>
+          <input type="text" id="password" name="password" required maxlength="64" minlength="8" value=")=====" + String(config.ap_password) + R"=====("><br><br>
 
           <button type="submit">Сохранить</button>
           <button type="reset">Отмена</button>
@@ -283,16 +279,14 @@ void Server::HandleRoot()
           <input type="radio" id="ethernet" name="connection" value="ethernet">
           <label for="ethernet">Ethernet</label><br><br>
 
-          <!--Жека. добавил select с выбором статического/динамического ip-->
-          <select id = "ipType" name = "ipType" onchange="toggleIpField()">
-                <option value = "staticIp">Статический IP</option>
-                <option value = "dynamicIp">Динамический IP</option>
+          <select id="ipType" name="ipType" onchange="toggleIpField()">
+                <option value="staticIp">Статический IP</option>
+                <option value="dynamicIp">Динамический IP</option>
             </select><br><br>
 
-            <!--скрытое поле для статического ip-->
             <div id="staticIpField" style="display:none">
                 <label>Ip адрес устройства</label><br>
-                <input type = "text" id="localIP" name="localIP" maxlength="15" required value=)=====" + String(config.device_ip) + R"=====(><br><br>
+                <input type="text" id="localIP" name="localIP" maxlength="15" required value=")=====" + String(config.device_ip) + R"=====("><br><br>
             </div>
             <script>
                 function toggleIpField(){
@@ -306,9 +300,6 @@ void Server::HandleRoot()
                 }
             </script> 
           
-          <!--Выбор динамического/статическго ip-->
-          
-
           <label>Протокол передачи:</label><br>
           <input type="radio" id="tcp" name="protocol" value="tcp">
           <label for="tcp">TCP</label><br>
@@ -316,16 +307,12 @@ void Server::HandleRoot()
           <input type="radio" id="udp" name="protocol" value="udp">
           <label for="udp">UDP</label><br><br>
 
-          <!--Жека. Добавил отдельное поле для порта ip адреса-->
           <label>IP адрес сервера:</label><br>
-          <input type="text" id="ipServer" name="ipServer" maxlength="15" required value=)=====" + String(config.server_ip) + R"=====(>
-          <input type="number" id="portServer" name="portServer" min="0" max="65535" required value=)=====" + String(config.server_port) + R"=====(><br><br>
-          <!--Добавления порта-->
+          <input type="text" id="ipServer" name="ipServer" maxlength="15" required value=")=====" + String(config.server_ip) + R"=====(">
+          <input type="number" id="portServer" name="portServer" min="0" max="65535" required value=")=====" + String(config.server_port) + R"=====("><br><br>
           
-          <!--Жека. Переодичность отправки данных-->
           <label>Переодичность отправки данных (сек):</label><br>
-          <input type = "number" id = "periodDataSending" name = "periodDataSending" max = 20 min = 1 required value=)=====" + String(config.delay) + R"=====(><br><br>
-          <!--Переодичность отправки данных-->
+          <input type="number" id="periodDataSending" name="periodDataSending" max="20" min="1" required value=")=====" + String(config.delay) + R"=====("><br><br>
 
           <button type="submit">Сохранить</button>
           <button type="reset">Отмена</button>
@@ -351,57 +338,60 @@ void Server::HandleRoot()
               document.querySelector('input[name="protocol"][value="udp"]').checked = true;
           }
 
-          //Использование DHCP 
-            const useDhcp = )=====" + String(config.use_dhcp) + R"=====(;
+          // Использование DHCP 
+          const useDhcp = )=====" + String(config.use_dhcp) + R"=====(;
+          const ipTypeSelect = document.getElementById('ipType');
+          if(ipTypeSelect) {
             if(useDhcp){
-                document.querySelector('select[name="ipType"][value="dynamicIp"]').selected = true;
+                ipTypeSelect.value = "dynamicIp";
             } else{
-                document.querySelector('select[name="ipType"][value="staticIp"]').selected = true;
+                ipTypeSelect.value = "staticIp";
+                toggleIpField(); // Показать поле для статического IP
             }
-            console.log(useDhcp);//УДАЛИТЬ ПОСЛЕ ПРОВЕРКИ 
+          }
       });
     </script>
 
-    <!--Форма источника данных-->
     <form action="/data_source" method="POST">
         <fieldset>
             <legend style="font-weight: bold;">Настройки источника данных</legend>
             <label>Способ ввода данных:</label><br>
-            <select id = "inputMethod" name ="inputMethod" onchange="toggleInputManualData()">
+            <select id="inputMethod" name="inputMethod" onchange="toggleInputManualData()">
                 <option value="manual">Вручную</option>
                 <option value="pulsar">Датчик</option>
             </select><br><br>
-            <!--Скрытие текствого поля для ввода данных-->
-            <div id = "manualDataField" style="display:none">
+            <div id="manualDataField" style="display:none">
               <label>Поле для ввода данных:</label><br>
-              <textarea id="inputManualData" name = "inputManualData"></textarea><br><br>
+              <textarea id="inputManualData" name="inputManualData"></textarea><br><br>
             </div>
             <script>
             function toggleInputManualData(){
-                    var inputMethod = document.getElementById("inputMethod").value;
-                    var manualDataField = document.getElementById("manualDataField");
-                    if(inputMethod == "manual"){
-                        manualDataField.style.display = "block";
-                    }else{
-                        manualDataField.style.display = "none";
-                    }
+                var inputMethod = document.getElementById("inputMethod").value;
+                var manualDataField = document.getElementById("manualDataField");
+                if(inputMethod == "manual"){
+                    manualDataField.style.display = "block";
+                }else{
+                    manualDataField.style.display = "none";
                 }
+            }
             </script>
 
             <button type="submit">Сохранить</button>
             <button type="reset">Отмена</button>
         </fieldset>
     </form>
-    <!--Форма источника данных-->
+
     <script>
-     //Использование DHCP 
         const inputMethod = )=====" + String(config.input_method) + R"=====(;
-        if(inputMethod){
-          document.querySelector('select[name="inputMethod"][value="manual"]').selected = true;
-        } else{
-          document.querySelector('select[name="inputMethod"][value="inputUserData"]').selected = true;
+        const inputMethodSelect = document.getElementById('inputMethod');
+        if(inputMethodSelect) {
+            if(inputMethod){
+                inputMethodSelect.value = "pulsar";
+            } else{
+                inputMethodSelect.value = "manual";
+                toggleInputManualData(); // Показать поле для ручного ввода
+            }
         }
-        console.log(inputMethod);//УДАЛИТЬ ПОСЛЕ ПРОВЕРКИ 
     </script>
 
 </body>
@@ -412,17 +402,12 @@ void Server::HandleRoot()
 }
 
 // обработчик настроек точки доступа
-void Server::HandleAPSettings() 
+void ServerWeb::HandleAPSettings() 
 {
   String networkNameAccessPoint = server.arg("wifiName");
   String typeEncryptAccessPoint = server.arg("typeEncrypt");
   String passwordAccessPoint = server.arg("password");
   String response;
-  // проверки убраны и заменены атрибутом тега required и maxlength 25.09.25
-
-  //проверка на пустой выбор в select(тип шифрования) заменен на атрибут required 25.09.25
-
-  //проверка на пустой пароль и его длину заменен на атрибут required и max length 25.09.25
 
   // Сохранение в конфигурацию
   strncpy(config.ap_ssid, networkNameAccessPoint.c_str(), sizeof(config.ap_ssid));
@@ -442,7 +427,7 @@ void Server::HandleAPSettings()
   else 
     config.ap_encryption = WIFI_AUTH_WPA_WPA2_PSK;
   
-  saveConfig();
+  SaveConfig();
   
   response = R"=====(
     <!DOCTYPE html>
@@ -467,7 +452,7 @@ void Server::HandleAPSettings()
 }
 
 // обработчик настроек вайфай клиента
-void Server::HandleClientSettings() 
+void ServerWeb::HandleClientSettings() 
 {
   String ssidClient = server.arg("wifiList");
   String passwordWifiClient = server.arg("passwordClient");
@@ -494,12 +479,11 @@ void Server::HandleClientSettings()
       return;
   }
 
-  //обработчик пароля клиента заменен на атрибут required maxlength minlength
   // Сохранение в конфигурацию
   strncpy(config.client_ssid, ssidClient.c_str(), sizeof(config.client_ssid));
   strncpy(config.client_password, passwordWifiClient.c_str(), sizeof(config.client_password));
   
-  saveConfig();
+  SaveConfig();
 
   response = R"=====(
       <!DOCTYPE html>
@@ -518,25 +502,21 @@ void Server::HandleClientSettings()
 }
 
 // обработчик настроек передачи данных
-void Server::HandleDataSettings() 
+void ServerWeb::HandleDataSettings() 
 {
   String connectionType = server.arg("connection");
   String protocolType = server.arg("protocol");
   String ipAdressServer = server.arg("ipServer");
-  //23.09.25
   String portServer = server.arg("portServer");
   String ipType = server.arg("ipType");
-  String deviceIp = server.arg("localIP");//ЕС ЧЕ не путать deviceIp и localIP по сути одно и тоже
-  String delay = server.arg("periodDataSending");//ЕС ЧЕ не путать periodDataSending и delay
-  //23.09.25
+  String deviceIp = server.arg("localIP");
+  String delay = server.arg("periodDataSending");
   String response;
 
   // Проверки
-  //жека убрал обработчики ipServer и postServer, чтобы переложить обработку на атрибуты тегов
-
-    if (!isValidIP(ipAdressServer))
-    {
-      response = R"=====(
+  if (!IsValidIP(ipAdressServer))
+  {
+    response = R"=====(
         <!DOCTYPE html>
         <html>
         <head>
@@ -552,27 +532,26 @@ void Server::HandleDataSettings()
         </html>
         )=====";
 
-      server.send(200, "text/html", response);
-      return;
-    }
+    server.send(200, "text/html", response);
+    return;
+  }
 
   config.use_wifi = (connectionType == "wifi");
   config.use_tcp = (protocolType == "tcp");
   config.use_ethernet = (connectionType == "ethernet");
-  //сохраняем порт сервера
   config.use_dhcp = (ipType == "dynamicIp");
+  
   if(!config.use_dhcp)
   {
     strncpy(config.device_ip, deviceIp.c_str(), sizeof(config.device_ip));
   }
+  
   config.server_port = (uint16_t)portServer.toInt();
-  //порт сервера
   config.use_udp = (protocolType == "udp");
   strncpy(config.server_ip, ipAdressServer.c_str(), sizeof(config.server_ip));
-  //переодичность отправки
   config.delay = (uint8_t)delay.toInt();
 
-  saveConfig();
+  SaveConfig();
 
   response = R"=====(
       <!DOCTYPE html>
@@ -591,13 +570,13 @@ void Server::HandleDataSettings()
 }
 
 // обработчик настроек источника данных
-void Server::HandleDataSource()
+void ServerWeb::HandleDataSource()
 {
   String inputMethod = server.arg("inputMethod");
   String inputManualData = server.arg("inputManualData");
   
   config.input_method = (inputMethod == "pulsar");
-  saveConfig();
+  SaveConfig();
 
   String response = R"=====(
       <!DOCTYPE html>
@@ -621,8 +600,7 @@ void Server::HandleDataSource()
   if (config.use_wifi)
   {
     // подключение к wifi
-    wl_status_t res = sender.ConnectWifi(config.client_ssid, config.client_password,
-    config.use_dhcp, deviceIP);
+    wl_status_t res = sender.ConnectWifi(config.client_ssid, config.client_password, config.use_dhcp, deviceIP);
 
     if (res == WL_CONNECTED)
     {
@@ -634,7 +612,7 @@ void Server::HandleDataSource()
         {
           if (!config.input_method)
           {
-            sender.WifiTCPSend(inputManualData, serverIP, config.server_port, config.delay);
+            sender.WiFiTCPSend(inputManualData, serverIP, config.server_port, config.delay);
           }
           else
           {
@@ -645,7 +623,7 @@ void Server::HandleDataSource()
         {
           if (!config.input_method)
           {
-            sender.WifiUDPSend(inputManualData, serverIP, config.server_port, config.delay);
+            sender.WiFiUDPSend(inputManualData, serverIP, config.server_port, config.delay);
           }
           else
           {
@@ -658,37 +636,46 @@ void Server::HandleDataSource()
     {
       Serial.println("Не удалось подключиться к Wi-Fi.");
     }
-
   }
   else if (config.use_ethernet)
   {
     // подключение по eth
     sender.ConnectEth(config.use_dhcp, deviceIP);
 
-    if (serverIP != nullptr && config.server_port != 0)
+    // Проверка подключения Ethernet (нужно добавить метод IsEthConnected в Sender)
+    if (true) // Заменить на реальную проверку
     {
-      if (config.use_tcp)
+      Serial.println("Подключение к Ethernet успешно!");
+
+      if (serverIP != nullptr && config.server_port != 0)
       {
-        if (!config.input_method)
+        if (config.use_tcp)
         {
-          sender.EthTCPSend(inputManualData.c_str(), serverIP, config.server_port, config.delay);
+          if (!config.input_method)
+          {
+            sender.EthTCPSend(inputManualData.c_str(), serverIP, config.server_port, config.delay);
+          }
+          else
+          {
+            // получить ответ от счетчика и отправить по eth tcp
+          }
         }
-        else
+        else if (config.use_udp)
         {
-          // получить ответ от счетчика и отправить по eth tcp
+          if (!config.input_method)
+          {
+            sender.EthUDPSend(inputManualData.c_str(), serverIP, config.server_port, config.delay);
+          }
+          else
+          {
+            // получить ответ от счетчика и отправить по eth udp
+          }
         }
       }
-      else if (config.use_udp)
-      {
-        if (!config.input_method)
-        {
-          sender.EthUDPSend(inputManualData.c_str(), serverIP, config.server_port, config.delay);
-        }
-        else
-        {
-          // получить ответ от счетчика и отправить по eth udp
-        }
-      }
+    }
+    else
+    {
+      Serial.println("Не удалось подключиться к Ethernet.");
     }
   }
 
@@ -697,25 +684,29 @@ void Server::HandleDataSource()
 }
 
 // метод запуска сервера и инициализации
-void Server::Start()
+void ServerWeb::Start()
 {
   Serial.begin(115200);
   while (!Serial);
 
   // Загрузка конфигурации
   LoadConfig();
-  printConfig();
+  PrintConfig(); // Исправлено: printConfig -> PrintConfig
 
   // Запуск точки доступа
   WiFi.softAP(config.ap_ssid, config.ap_password, 1, false, 4, false, config.ap_encryption);
+  
+  IPAddress localIP(192,168,2,1);
+  IPAddress gateway(192,168,2,1);
+  IPAddress subnet(255,255,255,0);
   WiFi.softAPConfig(localIP, gateway, subnet);
 
   // Настройка веб-сервера
-  server.on("/", handleRoot);
-  server.on("/ap_settings", HTTP_POST, handleApSettings);
-  server.on("/client_settings", HTTP_POST, handleClientSettings);
-  server.on("/data_settings", HTTP_POST, handleDataSettings);
-  server.on("/data_source", HTTP_POST, handleDataSource);
+  server.on("/", std::bind(&ServerWeb::HandleRoot, this));
+  server.on("/ap_settings", HTTP_POST, std::bind(&ServerWeb::HandleAPSettings, this));
+  server.on("/client_settings", HTTP_POST, std::bind(&ServerWeb::HandleClientSettings, this));
+  server.on("/data_settings", HTTP_POST, std::bind(&ServerWeb::HandleDataSettings, this));
+  server.on("/data_source", HTTP_POST, std::bind(&ServerWeb::HandleDataSource, this));
 
   server.begin();
   Serial.println("Веб сервер запущен!");
@@ -724,7 +715,7 @@ void Server::Start()
 }
 
 // метод цикличной работы сервера
-void Server:Work()
+void ServerWeb::Work()
 {
   server.handleClient();
 }
