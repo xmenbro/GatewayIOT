@@ -143,6 +143,147 @@ byte* WebConfig::ConvertIPToByte(char* ip)
   return nullptr;
 }
 
+// метод периодичной отправки данных на сервер
+// тут надо исправить все
+bool WebConfig::SendDataToServerWifi(String manualData, byte* serverIP)
+{
+  if (serverIP != nullptr && config.server_port != 0)
+  {
+    if (config.use_tcp)
+    {
+      if (!config.input_method)
+      {
+        sender.WiFiTCPSend(manualData, serverIP, config.server_port, config.delay * 1000);
+        Serial.println("Отправлено по wifi tcp");
+        return true;
+      }
+      else
+      {
+        // получить ответ от счетчика и отправить по wifi tcp
+      }
+    }
+    else if (config.use_udp)
+    {
+      if (!config.input_method)
+      {
+        sender.WiFiUDPSend(manualData, serverIP, config.server_port, config.delay * 1000);
+        Serial.println("Отправлено по wifi udp");
+        return true;
+      }
+      else
+      {
+        // получить ответ от счетчика и отправить по wifi udp
+      }
+    }
+
+  }
+  else
+  {
+      Serial.println("Не удалось подключиться к Wi-Fi.");
+  }
+
+  return false;
+
+  // используем все настройки и отправляем данные на сервер
+  // byte* deviceIP = ConvertIPToByte(config.device_ip);
+  // byte* serverIP = ConvertIPToByte(config.server_ip);
+  
+  // if (config.use_wifi)
+  // {
+  //   // подключение к wifi
+  //   wl_status_t res = sender.ConnectWifi(config.client_ssid, config.client_password, config.use_dhcp, deviceIP);
+
+  //   if (res == WL_CONNECTED)
+  //   {
+  //     Serial.println("Подключение к Wi-Fi успешно!");
+
+  //     if (serverIP != nullptr && config.server_port != 0)
+  //     {
+  //       if (config.use_tcp)
+  //       {
+  //         if (!config.input_method)
+  //         {
+  //           sender.WiFiTCPSend(manualData, serverIP, config.server_port, config.delay);
+  //           Serial.println("Отправлено по wifi tcp");
+  //           return true;
+  //         }
+  //         else
+  //         {
+  //           // получить ответ от счетчика и отправить по wifi tcp
+  //         }
+  //       }
+  //       else if (config.use_udp)
+  //       {
+  //         if (!config.input_method)
+  //         {
+  //           sender.WiFiUDPSend(manualData, serverIP, config.server_port, config.delay);
+  //           Serial.println("Отправлено по wifi udp");
+  //           return true;
+  //         }
+  //         else
+  //         {
+  //           // получить ответ от счетчика и отправить по wifi udp
+  //         }
+  //       }
+  //     }
+  //   }
+  //   else
+  //   {
+  //     Serial.println("Не удалось подключиться к Wi-Fi.");
+  //   }
+  // }
+  // else if (config.use_ethernet)
+  // {
+  //   // подключение по eth
+  //   sender.ConnectEth(config.use_dhcp, deviceIP);
+  //   bool ethConnected = sender.IsEthConnected();
+
+  //   if (ethConnected)
+  //   {
+  //     Serial.println("Подключение к Ethernet успешно!");
+
+  //     if (serverIP != nullptr && config.server_port != 0)
+  //     {
+  //       if (config.use_tcp)
+  //       {
+  //         if (!config.input_method)
+  //         {
+  //           sender.EthTCPSend(manualData.c_str(), serverIP, config.server_port, config.delay);
+  //           Serial.println("Отправлено по eth tcp");
+  //           return true;
+  //         }
+  //         else
+  //         {
+  //           // получить ответ от счетчика и отправить по eth tcp
+  //         }
+  //       }
+  //       else if (config.use_udp)
+  //       {
+  //         if (!config.input_method)
+  //         {
+  //           sender.EthUDPSend(manualData.c_str(), serverIP, config.server_port, config.delay);
+  //           Serial.println("Отправлено по eth udp");
+  //           return true;
+  //         }
+  //         else
+  //         {
+  //           // получить ответ от счетчика и отправить по eth udp
+  //         }
+  //       }
+  //     }
+  //   }
+  //   else
+  //   {
+  //     Serial.println("Не удалось подключиться к Ethernet.");
+  //   }
+  // }
+
+  // delete[] deviceIP;
+  // delete[] serverIP;
+
+  // return false;
+}
+
 // Обработчик главной страницы
 void WebConfig::HandleRoot() 
 {
@@ -286,7 +427,7 @@ void WebConfig::HandleRoot()
 
             <div id="staticIpField" style="display:none">
                 <label>Ip адрес устройства</label><br>
-                <input type="text" id="localIP" name="localIP" maxlength="15" required value=")=====" + String(config.device_ip) + R"=====("><br><br>
+                <input type="text" id="localIP" name="localIP" maxlength="15" value=")=====" + String(config.device_ip) + R"=====("><br><br>
             </div>
             <script>
                 function toggleIpField(){
@@ -428,6 +569,8 @@ void WebConfig::HandleAPSettings()
     config.ap_encryption = WIFI_AUTH_WPA_WPA2_PSK;
   
   SaveConfig();
+  Serial.println("=== Настройки сохранены ===");
+  PrintConfig();
   
   response = R"=====(
     <!DOCTYPE html>
@@ -484,6 +627,8 @@ void WebConfig::HandleClientSettings()
   strncpy(config.client_password, passwordWifiClient.c_str(), sizeof(config.client_password));
   
   SaveConfig();
+  Serial.println("=== Настройки сохранены ===");
+  PrintConfig();
 
   response = R"=====(
       <!DOCTYPE html>
@@ -541,7 +686,17 @@ void WebConfig::HandleDataSettings()
   config.use_ethernet = (connectionType == "ethernet");
   config.use_dhcp = (ipType == "dynamicIp");
   
-  if(!config.use_dhcp)
+  // if(!config.use_dhcp)
+  // {
+  //   strncpy(config.device_ip, deviceIp.c_str(), sizeof(config.device_ip));
+  // }
+
+  // Обработка IP устройства
+  if (config.use_dhcp) 
+  {
+    strncpy(config.device_ip, "-", sizeof(config.device_ip)); // Очищаем при DHCP
+  } 
+  else 
   {
     strncpy(config.device_ip, deviceIp.c_str(), sizeof(config.device_ip));
   }
@@ -552,6 +707,8 @@ void WebConfig::HandleDataSettings()
   config.delay = (uint8_t)delay.toInt();
 
   SaveConfig();
+  Serial.println("=== Настройки сохранены ===");
+  PrintConfig();
 
   response = R"=====(
       <!DOCTYPE html>
@@ -577,6 +734,8 @@ void WebConfig::HandleDataSource()
   
   config.input_method = (inputMethod == "pulsar");
   SaveConfig();
+  Serial.println("=== Настройки сохранены ===");
+  PrintConfig();
 
   String response = R"=====(
       <!DOCTYPE html>
@@ -593,93 +752,27 @@ void WebConfig::HandleDataSource()
       )=====";
   server.send(200, "text/html", response);
 
-  // используем все настройки и отправляем данные на сервер
+   // используем все настройки и отправляем данные на сервер
   byte* deviceIP = ConvertIPToByte(config.device_ip);
   byte* serverIP = ConvertIPToByte(config.server_ip);
-  
+
   if (config.use_wifi)
   {
     // подключение к wifi
     wl_status_t res = sender.ConnectWifi(config.client_ssid, config.client_password, config.use_dhcp, deviceIP);
-
     if (res == WL_CONNECTED)
     {
       Serial.println("Подключение к Wi-Fi успешно!");
-
-      if (serverIP != nullptr && config.server_port != 0)
+      if (SendDataToServerWifi(inputManualData, serverIP))
       {
-        if (config.use_tcp)
-        {
-          if (!config.input_method)
-          {
-            sender.WiFiTCPSend(inputManualData, serverIP, config.server_port, config.delay);
-          }
-          else
-          {
-            // получить ответ от счетчика и отправить по wifi tcp
-          }
-        }
-        else if (config.use_udp)
-        {
-          if (!config.input_method)
-          {
-            sender.WiFiUDPSend(inputManualData, serverIP, config.server_port, config.delay);
-          }
-          else
-          {
-            // получить ответ от счетчика и отправить по wifi udp
-          }
-        }
+        Serial.println("Данные отправлены!");
+      }
+      else
+      {
+        Serial.println("Не удалось отправить данные");
       }
     }
-    else
-    {
-      Serial.println("Не удалось подключиться к Wi-Fi.");
-    }
   }
-  else if (config.use_ethernet)
-  {
-    // подключение по eth
-    sender.ConnectEth(config.use_dhcp, deviceIP);
-
-    if (sender.IsEthConnected())
-    {
-      Serial.println("Подключение к Ethernet успешно!");
-
-      if (serverIP != nullptr && config.server_port != 0)
-      {
-        if (config.use_tcp)
-        {
-          if (!config.input_method)
-          {
-            sender.EthTCPSend(inputManualData.c_str(), serverIP, config.server_port, config.delay);
-          }
-          else
-          {
-            // получить ответ от счетчика и отправить по eth tcp
-          }
-        }
-        else if (config.use_udp)
-        {
-          if (!config.input_method)
-          {
-            sender.EthUDPSend(inputManualData.c_str(), serverIP, config.server_port, config.delay);
-          }
-          else
-          {
-            // получить ответ от счетчика и отправить по eth udp
-          }
-        }
-      }
-    }
-    else
-    {
-      Serial.println("Не удалось подключиться к Ethernet.");
-    }
-  }
-
-  delete[] deviceIP;
-  delete[] serverIP;
 }
 
 // метод запуска сервера и инициализации
