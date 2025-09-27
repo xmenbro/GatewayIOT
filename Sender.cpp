@@ -58,7 +58,7 @@ void Sender::WiFiUDPSend(String message, byte* ip, const int udpPort, uint8_t de
 }
 
 // метод подключения к wifi как клиент
-wl_status_t Sender::ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip)
+void Sender::ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip)
 {
   // Попытка подключения к Wi-Fi
   if (strlen(ssid) > 0) 
@@ -74,8 +74,6 @@ wl_status_t Sender::ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip)
       attempts++;
     }
   }
-
-  return WiFi.status();
 }
 
 // метод подлючения к eth

@@ -27,7 +27,7 @@ public:
   // метод отправки по wifi udp
   void WiFiUDPSend(String message, byte* ip, const int udpPort, uint8_t delayTime);
   // метод подключения к wifi как клиент 
-  wl_status_t ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip);
+  void ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip);
   // метод подключения к eth
   void ConnectEth(bool dhcp, byte* ip);
   // метод проверки подключения по eth

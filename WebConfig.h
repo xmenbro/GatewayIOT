@@ -67,7 +67,7 @@ private:
   bool IsValidIP(const String ip);  // метод валидации айпи
   byte* ConvertIPToByte(char* ip);  // метод конвертации ip в массив byte
   bool SendDataToServerWifi(String manualData, byte* serverIP); // метод периодичной отправки данных на сервер по wifi
-  //bool SendDataToServerEth(const char* manualData, byte* serverIP); // метод периодической отправки данных на сервер по eth
+  bool SendDataToServerEth(String manualData, byte* serverIP); // метод периодической отправки данных на сервер по eth
 
 public:
   // методы
