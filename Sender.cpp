@@ -31,20 +31,56 @@ void Sender::EthTCPSend(const char* message, byte* ip, const int tcpPort, uint8_
 }
 
 // метод отправки по TCP через WiFi
-void Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t delayTime)
+bool Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t delayTime)
 {
-  if(WiFiTCPClient.connect(ip, tcpPort))
+  // if(WiFiTCPClient.connect(ip, tcpPort))
+  // {
+  //   WiFiTCPClient.print(message);
+  //   WiFiTCPClient.stop();
+  //   delay(50);
+  // }
+  // else
+  // {
+  //   Serial.println("Connection error");
+  //   WiFiTCPClient.stop();
+  // }
+  // delay(delayTime);
+
+  if (!WiFiTCPClient.connect(ip, tcpPort)) 
   {
-    WiFiTCPClient.print(message);
+    Serial.println("Ошибка подключения к TCP серверу");
     WiFiTCPClient.stop();
-    delay(50);
+    return false;
   }
-  else
-  {
-    Serial.println("Connection error");
-    WiFiTCPClient.stop();
-  }
+  
+  // Устанавливаем таймаут для операций
+  WiFiTCPClient.setTimeout(5000);
+  
+  // Отправляем данные
+  size_t bytesWritten = WiFiTCPClient.print(message);
+  
+  // Ждем отправки всех данных
+  WiFiTCPClient.flush();
+  
+  // Проверяем успешность отправки
+  bool success = (bytesWritten == message.length());
+  
+  // if (success) 
+  // {
+  //   Serial.println("Данные успешно отправлены по TCP");
+  //   Serial.println("Отправлено " + String(bytesWritten) + " байт");
+  // } 
+  // else 
+  // {
+  //   Serial.println("Ошибка отправки данных по TCP");
+  //   Serial.println("Ожидалось: " + String(message.length()) + " байт, отправлено: " + String(bytesWritten) + " байт");
+  // }
+  
+  // Закрываем соединение
+  WiFiTCPClient.stop();
   delay(delayTime);
+  
+  return success;
 }
 
 // метод отправки по UDP через WiFi

@@ -152,9 +152,11 @@ bool WebConfig::SendDataToServerWifi(String manualData, byte* serverIP)
     {
       if (!config.input_method)
       {
-        sender.WiFiTCPSend(manualData, serverIP, config.server_port, config.delay * 1000);
-        Serial.println("Отправлено по wifi tcp");
-        return true;
+        if (sender.WiFiTCPSend(manualData, serverIP, config.server_port, config.delay * 1000))
+        {
+          Serial.println("Отправлено по wifi tcp");
+          return true;
+        }
       }
       else
       {
@@ -165,9 +167,11 @@ bool WebConfig::SendDataToServerWifi(String manualData, byte* serverIP)
     {
       if (!config.input_method)
       {
-        sender.WiFiUDPSend(manualData, serverIP, config.server_port, config.delay * 1000);
-        Serial.println("Отправлено по wifi udp");
-        return true;
+        // if (sender.WiFiUDPSend(manualData, serverIP, config.server_port, config.delay * 1000))
+        // {
+        //   Serial.println("Отправлено по wifi udp");
+        //   return true;
+        // }
       }
       else
       {
@@ -726,7 +730,7 @@ void WebConfig::HandleDataSource()
     if(!sender.IsEthConnected())
     {
       sender.ConnectEth(config.use_dhcp, deviceIP);
-      
+      Serial.println("Подключение к Ethernet успешно!");
     }
 
     if (sender.IsEthConnected())

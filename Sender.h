@@ -23,7 +23,7 @@ public:
   // метод отправки по eth tcp
   void EthTCPSend(const char* message, byte* ip, const int tcpPort, uint8_t delayTime);
   // метод отправки по wifi tcp
-  void WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t delayTime);
+  bool WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t delayTime);
   // метод отправки по wifi udp
   void WiFiUDPSend(String message, byte* ip, const int udpPort, uint8_t delayTime);
   // метод подключения к wifi как клиент 
