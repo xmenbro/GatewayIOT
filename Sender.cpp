@@ -33,19 +33,6 @@ void Sender::EthTCPSend(const char* message, byte* ip, const int tcpPort, uint8_
 // метод отправки по TCP через WiFi
 bool Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t delayTime)
 {
-  // if(WiFiTCPClient.connect(ip, tcpPort))
-  // {
-  //   WiFiTCPClient.print(message);
-  //   WiFiTCPClient.stop();
-  //   delay(50);
-  // }
-  // else
-  // {
-  //   Serial.println("Connection error");
-  //   WiFiTCPClient.stop();
-  // }
-  // delay(delayTime);
-
   if (!WiFiTCPClient.connect(ip, tcpPort)) 
   {
     Serial.println("Ошибка подключения к TCP серверу");
@@ -57,6 +44,7 @@ bool Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t de
   WiFiTCPClient.setTimeout(5000);
   
   // Отправляем данные
+  Serial.println("Данные для отправки: " + message);
   size_t bytesWritten = WiFiTCPClient.print(message);
   
   // Ждем отправки всех данных
@@ -65,17 +53,6 @@ bool Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t de
   // Проверяем успешность отправки
   bool success = (bytesWritten == message.length());
   
-  // if (success) 
-  // {
-  //   Serial.println("Данные успешно отправлены по TCP");
-  //   Serial.println("Отправлено " + String(bytesWritten) + " байт");
-  // } 
-  // else 
-  // {
-  //   Serial.println("Ошибка отправки данных по TCP");
-  //   Serial.println("Ожидалось: " + String(message.length()) + " байт, отправлено: " + String(bytesWritten) + " байт");
-  // }
-  
   // Закрываем соединение
   WiFiTCPClient.stop();
   delay(delayTime);
@@ -83,14 +60,57 @@ bool Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t de
   return success;
 }
 
-// метод отправки по UDP через WiFi
-void Sender::WiFiUDPSend(String message, byte* ip, const int udpPort, uint8_t delayTime)
+// метод отправки по wifi udp с подтверждением ack
+bool Sender::WiFiUDPSendWithAck(String message, byte* ip, const int udpPort, uint8_t delayTime)
 {
   WiFiUDPClient.begin(udpPort);
+  
+  // Генерируем уникальный ID для пакета
+  static uint16_t packetId = 0;
+  packetId++;
+  String messageWithId = String(packetId) + ":" + message;
+  
+  // Отправка данных
   WiFiUDPClient.beginPacket(ip, udpPort);
-  WiFiUDPClient.print(message);
-  WiFiUDPClient.endPacket();
-  delay(delayTime);
+  size_t bytesWritten = WiFiUDPClient.print(messageWithId);
+  bool packetSent = WiFiUDPClient.endPacket();
+  
+  if (!packetSent) 
+  {
+    Serial.println("Ошибка: не удалось отправить UDP пакет");
+    WiFiUDPClient.stop();
+    return false;
+  }
+  
+  Serial.println("UDP пакет отправлен в буфер. Ожидание подтверждения...");
+  Serial.println("ID пакета: " + String(packetId) + ", данные: " + message);
+  
+  // Ожидаем подтверждение от сервера
+  unsigned long startTime = millis();
+  while (millis() - startTime < 3000) 
+  {
+    int packetSize = WiFiUDPClient.parsePacket();
+    if (packetSize > 0) 
+    {
+      String response = WiFiUDPClient.readString();
+      response.trim();
+      
+      Serial.println("Получен ответ: " + response);
+      
+      // Проверяем, содержит ли ответ ID нашего пакета
+      if (response.indexOf("ACK:" + String(packetId)) != -1) 
+      {
+        Serial.println("Подтверждение получено от сервера");
+        WiFiUDPClient.stop();
+        return true;
+      }
+    }
+    delay(100);
+  }
+  
+  Serial.println("Таймаут: подтверждение от сервера не получено");
+  WiFiUDPClient.stop();
+  return false;
 }
 
 // метод подключения к wifi как клиент

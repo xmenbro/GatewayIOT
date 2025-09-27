@@ -75,10 +75,10 @@ void WebConfig::PrintConfig()
   Serial.println("Client SSID: " + String(config.client_ssid));
   Serial.println("Client Password: " + String(config.client_password));
   Serial.println("Use WiFi: " + String(config.use_wifi ? "Yes" : "No"));
-  Serial.println("Use TCP: " + String(config.use_tcp ? "Yes" : "No"));
   Serial.println("Use Ethernet: " + String(config.use_ethernet ? "Yes" : "No"));
   Serial.println("Use DHCP: " + String(config.use_dhcp ? "Yes" : "No"));
   Serial.println("Device IP: " + String(config.device_ip));
+  Serial.println("Use TCP: " + String(config.use_tcp ? "Yes" : "No"));
   Serial.println("Use UDP: " + String(config.use_udp ? "Yes" : "No"));
   Serial.println("Server IP: " + String(config.server_ip));
   Serial.println("Server Port:" + String(config.server_port));
@@ -167,11 +167,11 @@ bool WebConfig::SendDataToServerWifi(String manualData, byte* serverIP)
     {
       if (!config.input_method)
       {
-        // if (sender.WiFiUDPSend(manualData, serverIP, config.server_port, config.delay * 1000))
-        // {
-        //   Serial.println("Отправлено по wifi udp");
-        //   return true;
-        // }
+        if (sender.WiFiUDPSendWithAck(manualData, serverIP, config.server_port, config.delay * 1000))
+        {
+          Serial.println("Отправлено по wifi udp");
+          return true;
+        }
       }
       else
       {
@@ -629,11 +629,6 @@ void WebConfig::HandleDataSettings()
   config.use_tcp = (protocolType == "tcp");
   config.use_ethernet = (connectionType == "ethernet");
   config.use_dhcp = (ipType == "dynamicIp");
-  
-  // if(!config.use_dhcp)
-  // {
-  //   strncpy(config.device_ip, deviceIp.c_str(), sizeof(config.device_ip));
-  // }
 
   // Обработка IP устройства
   if (config.use_dhcp) 
@@ -757,12 +752,9 @@ void WebConfig::HandleDataSource()
 // метод запуска сервера и инициализации
 void WebConfig::Start()
 {
-  //Serial.begin(115200);
-  //while (!Serial);
-
   // Загрузка конфигурации
   LoadConfig();
-  PrintConfig(); // Исправлено: printConfig -> PrintConfig
+  PrintConfig();
 
   // Запуск точки доступа
   WiFi.softAP(config.ap_ssid, config.ap_password, 1, false, 4, false, config.ap_encryption);
