@@ -5,8 +5,8 @@ PulsarHandler::PulsarHandler(HardwareSerial& serial): pulsarUART(serial), tx(11)
 {
   deviceParams = new DeviceParam[paramsCount];
 
-  Serial.begin(115200);
-  delay(500);
+  //Serial.begin(115200);
+  //delay(500);
   pulsarUART.begin(9600, SERIAL_8N1, rx, tx);
   delay(500);
   

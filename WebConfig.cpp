@@ -685,8 +685,8 @@ void WebConfig::HandleDataSource()
 // метод запуска сервера и инициализации
 void WebConfig::Start()
 {
-  Serial.begin(115200);
-  while (!Serial);
+  //Serial.begin(115200);
+  //while (!Serial);
 
   // Загрузка конфигурации
   LoadConfig();
