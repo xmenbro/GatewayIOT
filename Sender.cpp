@@ -95,3 +95,9 @@ void Sender::ConnectEth(bool dhcp, byte* ip)
 
   Serial.println(Ethernet.localIP());
 }
+
+// метод проверки подключения по eth
+bool Sender::IsEthConnected()
+{
+  return Ethernet.hardwareStatus() != EthernetNoHardware && Ethernet.linkStatus() == LinkON;
+}

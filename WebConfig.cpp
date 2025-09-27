@@ -642,8 +642,7 @@ void WebConfig::HandleDataSource()
     // подключение по eth
     sender.ConnectEth(config.use_dhcp, deviceIP);
 
-    // Проверка подключения Ethernet (нужно добавить метод IsEthConnected в Sender)
-    if (true) // Заменить на реальную проверку
+    if (sender.IsEthConnected())
     {
       Serial.println("Подключение к Ethernet успешно!");
 
