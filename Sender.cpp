@@ -32,6 +32,7 @@ bool Sender::EthUDPSend(const char* message, byte* ip, const int udpPort, uint8_
   
   EthUDPClient.stop();
   delete[] messageWithId;
+  delay(delayTime);
   return true;
 
   // previous version
@@ -43,20 +44,47 @@ bool Sender::EthUDPSend(const char* message, byte* ip, const int udpPort, uint8_
 }
 
 // метод отправки по eth tcp
-void Sender::EthTCPSend(const char* message, byte* ip, const int tcpPort, uint8_t delayTime)
+bool Sender::EthTCPSend(const char* message, byte* ip, const int tcpPort, uint8_t delayTime)
 {
-  if (EthTCPClient.connect(ip, tcpPort))
+  //previous version
+  // if (EthTCPClient.connect(ip, tcpPort))
+  // {
+  //   EthTCPClient.print(message);
+  //   EthTCPClient.stop();
+  //   delay(50);
+  // }
+  // else
+  // {
+  //   Serial.println("Connection error");
+  //   EthTCPClient.stop();
+  // }
+  // delay(delayTime);
+
+  if (!EthTCPClient.connect(ip, tcpPort)) 
   {
-    EthTCPClient.print(message);
+    Serial.println("Ошибка подключения к TCP серверу");
     EthTCPClient.stop();
-    delay(50);
+    return false;
   }
-  else
-  {
-    Serial.println("Connection error");
-    EthTCPClient.stop();
-  }
+  
+  // Устанавливаем таймаут для операций
+  EthTCPClient.setTimeout(5000);
+  
+  // Отправляем данные
+  Serial.println("Данные для отправки: " + String(message));
+  size_t bytesWritten = EthTCPClient.print(message);
+  
+  // Ждем отправки всех данных
+  EthTCPClient.flush();
+  
+  // Проверяем успешность отправки
+  bool success = (bytesWritten == strlen(message));
+  
+  // Закрываем соединение
+  EthTCPClient.stop();
   delay(delayTime);
+  
+  return success;
 }
 
 // метод отправки по TCP через WiFi
@@ -115,6 +143,7 @@ bool Sender::WiFiUDPSend(String message, byte* ip, const int udpPort, uint8_t de
   Serial.println("ID пакета: " + String(packetId) + ", данные: " + message);
   
   WiFiUDPClient.stop();
+  delay(delayTime);
   return true;
 }
 

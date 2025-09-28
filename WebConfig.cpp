@@ -197,9 +197,11 @@ bool WebConfig::SendDataToServerEth(String manualData, byte* serverIP)
     {
       if (!config.input_method)
       {
-        sender.EthTCPSend(manualData.c_str(), serverIP, config.server_port, config.delay);
-        Serial.println("Отправлено по eth tcp");
-        return true;
+        if (sender.EthTCPSend(manualData.c_str(), serverIP, config.server_port, config.delay))
+        {
+          Serial.println("Отправлено по eth tcp");
+          return true;
+        }
       }
       else
       {
@@ -210,7 +212,7 @@ bool WebConfig::SendDataToServerEth(String manualData, byte* serverIP)
     {
       if (!config.input_method)
       {
-        if(sender.EthUDPSend(manualData.c_str(), serverIP, config.server_port, config.delay))
+        if (sender.EthUDPSend(manualData.c_str(), serverIP, config.server_port, config.delay))
         {
           Serial.println("Отправлено по eth udp");
           return true;

@@ -21,7 +21,7 @@ public:
   // метод отправки по eth udp
   bool EthUDPSend(const char* message, byte* ip, const int udpPort, uint8_t delayTime);
   // метод отправки по eth tcp
-  void EthTCPSend(const char* message, byte* ip, const int tcpPort, uint8_t delayTime);
+  bool EthTCPSend(const char* message, byte* ip, const int tcpPort, uint8_t delayTime);
   // метод отправки по wifi tcp
   bool WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t delayTime);
   // метод отправки по wifi udp
