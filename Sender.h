@@ -24,8 +24,8 @@ public:
   void EthTCPSend(const char* message, byte* ip, const int tcpPort, uint8_t delayTime);
   // метод отправки по wifi tcp
   bool WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t delayTime);
-  // метод отправки по wifi udp с подтверждением ack
-  bool WiFiUDPSendWithAck(String message, byte* ip, const int udpPort, uint8_t delayTime);
+  // метод отправки по wifi udp
+  bool WiFiUDPSend(String message, byte* ip, const int udpPort, uint8_t delayTime);
   // метод подключения к wifi как клиент 
   void ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip);
   // метод подключения к eth

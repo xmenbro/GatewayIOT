@@ -167,7 +167,7 @@ bool WebConfig::SendDataToServerWifi(String manualData, byte* serverIP)
     {
       if (!config.input_method)
       {
-        if (sender.WiFiUDPSendWithAck(manualData, serverIP, config.server_port, config.delay * 1000))
+        if (sender.WiFiUDPSend(manualData, serverIP, config.server_port, config.delay * 1000))
         {
           Serial.println("Отправлено по wifi udp");
           return true;

@@ -60,8 +60,8 @@ bool Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t de
   return success;
 }
 
-// метод отправки по wifi udp с подтверждением ack
-bool Sender::WiFiUDPSendWithAck(String message, byte* ip, const int udpPort, uint8_t delayTime)
+// метод отправки по wifi udp
+bool Sender::WiFiUDPSend(String message, byte* ip, const int udpPort, uint8_t delayTime)
 {
   WiFiUDPClient.begin(udpPort);
   
@@ -85,32 +85,8 @@ bool Sender::WiFiUDPSendWithAck(String message, byte* ip, const int udpPort, uin
   Serial.println("UDP пакет отправлен в буфер. Ожидание подтверждения...");
   Serial.println("ID пакета: " + String(packetId) + ", данные: " + message);
   
-  // Ожидаем подтверждение от сервера
-  unsigned long startTime = millis();
-  while (millis() - startTime < 3000) 
-  {
-    int packetSize = WiFiUDPClient.parsePacket();
-    if (packetSize > 0) 
-    {
-      String response = WiFiUDPClient.readString();
-      response.trim();
-      
-      Serial.println("Получен ответ: " + response);
-      
-      // Проверяем, содержит ли ответ ID нашего пакета
-      if (response.indexOf("ACK:" + String(packetId)) != -1) 
-      {
-        Serial.println("Подтверждение получено от сервера");
-        WiFiUDPClient.stop();
-        return true;
-      }
-    }
-    delay(100);
-  }
-  
-  Serial.println("Таймаут: подтверждение от сервера не получено");
   WiFiUDPClient.stop();
-  return false;
+  return true;
 }
 
 // метод подключения к wifi как клиент
