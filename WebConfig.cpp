@@ -210,9 +210,11 @@ bool WebConfig::SendDataToServerEth(String manualData, byte* serverIP)
     {
       if (!config.input_method)
       {
-        sender.EthUDPSend(manualData.c_str(), serverIP, config.server_port, config.delay);
-        Serial.println("Отправлено по eth udp");
-        return true;
+        if(sender.EthUDPSend(manualData.c_str(), serverIP, config.server_port, config.delay))
+        {
+          Serial.println("Отправлено по eth udp");
+          return true;
+        }
       }
       else
       {

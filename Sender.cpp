@@ -4,13 +4,42 @@
 Sender::Sender() : CS(10), mac{0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED} {}
 
 // метод отправки по eth udp
-void Sender::EthUDPSend(const char* message, byte* ip, const int udpPort, uint8_t delayTime)
+bool Sender::EthUDPSend(const char* message, byte* ip, const int udpPort, uint8_t delayTime)
 {
   EthUDPClient.begin(udpPort);
+
+  // Генерируем уникальный ID для пакета
+  static uint16_t packetId = 0;
+  packetId++;
+  char* messageWithId = new char[strlen(message) + 10];
+  strcat(messageWithId, message);
+  strcat(messageWithId, ":");
+  strcat(messageWithId, String(packetId).c_str());
+
   EthUDPClient.beginPacket(ip, udpPort);
-  EthUDPClient.write(message);
-  EthUDPClient.endPacket();
-  delay(delayTime);
+  size_t bytesWritten = EthUDPClient.write(messageWithId);
+  bool packetSent = EthUDPClient.endPacket();
+  
+  if (!packetSent) 
+  {
+    Serial.println("Ошибка: не удалось отправить UDP пакет");
+    EthUDPClient.stop();
+    return false;
+  }
+
+  Serial.println("UDP пакет отправлен в буфер. Ожидание подтверждения...");
+  Serial.println("ID пакета: " + String(packetId) + ", данные: " + message);
+  
+  EthUDPClient.stop();
+  delete[] messageWithId;
+  return true;
+
+  // previous version
+  // EthUDPClient.begin(udpPort);
+  // EthUDPClient.write(message);
+  // EthUDPClient.endPacket();
+  // delay(delayTime);
+
 }
 
 // метод отправки по eth tcp
