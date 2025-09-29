@@ -57,6 +57,7 @@ void WebConfig::LoadConfig()
 
     config.delay = 5;//переодичность отправки данных(СЕК)
     config.input_method = true;//По умолчанию метод ввода датчик
+    config.manualData = "-";
     
     config.configured = true;
     SaveConfig(); // Исправлено: saveConfig -> SaveConfig
@@ -84,6 +85,7 @@ void WebConfig::PrintConfig()
   Serial.println("Server Port:" + String(config.server_port));
   Serial.println("Delay:" + String(config.delay));
   Serial.println("Use Pulsar: " + String(config.input_method ? "Yes" : "No"));
+  Serial.println("Manual Data: " + config.manualData);
   Serial.println("============================");
 }
 
@@ -451,7 +453,7 @@ void WebConfig::HandleRoot()
             </select><br><br>
             <div id="manualDataField" style="display:none">
               <label>Поле для ввода данных:</label><br>
-              <textarea id="inputManualData" name="inputManualData"></textarea><br><br>
+              <textarea id="inputManualData" name="inputManualData">)=====" + config.manualData + R"=====(</textarea><br><br>
             </div>
             <script>
             function toggleInputManualData(){
@@ -712,6 +714,7 @@ void WebConfig::HandleDataSource()
   String inputManualData = server.arg("inputManualData");
   
   config.input_method = (inputMethod == "pulsar");
+  config.manualData = inputManualData;
   SaveConfig();
   Serial.println("=== Настройки сохранены ===");
   PrintConfig();

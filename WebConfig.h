@@ -42,6 +42,7 @@ private:
 
     //Настройка источника данных
     bool input_method;  //способ ввода данных - датчик = true / вручную = false
+    String manualData; // поле ручного ввода
 
     bool configured;  //true - есть предыдущие настройки
   };
