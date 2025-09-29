@@ -151,10 +151,18 @@ bool Sender::WiFiUDPSend(String message, byte* ip, const int udpPort, uint8_t de
 void Sender::ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip)
 {
   // Попытка подключения к Wi-Fi
-  if (strlen(ssid) > 0) 
+  if (strlen(ssid) > 0 && strlen(password) > 0) 
   {
     if (!dhcp)
-      WiFi.config(ip);
+    {
+      if (ip != nullptr)
+        WiFi.config(ip);
+      else
+      {
+        Serial.println("Невозможно подключиться к wifi. Пустой ip");
+        return;
+      }
+    }
 
     WiFi.begin(ssid, password);
     int attempts = 0;
@@ -179,7 +187,15 @@ void Sender::ConnectEth(bool dhcp, byte* ip)
       Serial.println("Ethernet connected successfully!");
   }
   else
-    Ethernet.begin(mac, ip);
+  {
+    if (ip != nullptr)
+      Ethernet.begin(mac, ip);
+    else
+    {
+      Serial.println("Невозможно подключиться к eth. Пустой ip");
+      return;
+    }
+  }
 
   Serial.println(Ethernet.localIP());
 }
