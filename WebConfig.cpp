@@ -592,6 +592,18 @@ void WebConfig::HandleClientSettings()
       </html>
       )=====";
   server.send(200, "text/html", response);
+
+  //подключаемся к интернету
+  byte* deviceIP = ConvertIPToByte(config.device_ip);
+
+  if (config.use_wifi)
+  {
+    sender.ConnectWifi(config.client_ssid, config.client_password, config.use_dhcp, deviceIP);
+    if (WiFi.status() == WL_CONNECTED)
+      Serial.println("Подключение к Wi-Fi успешно!");
+  }
+
+  delete[] deviceIP;
 }
 
 // обработчик настроек передачи данных
@@ -667,6 +679,30 @@ void WebConfig::HandleDataSettings()
       </html>
       )=====";
   server.send(200, "text/html", response);
+
+  //подключаемся к интернету
+  byte* deviceIP = ConvertIPToByte(config.device_ip);
+
+  if (config.use_wifi)
+  {
+    if (WiFi.status() != WL_CONNECTED)
+    {
+      sender.ConnectWifi(config.client_ssid, config.client_password, config.use_dhcp, deviceIP);
+      if (WiFi.status() == WL_CONNECTED)
+        Serial.println("Подключение к Wi-Fi успешно!");
+    }
+  }
+  else if(config.use_ethernet)
+  {
+    if (!sender.IsEthConnected())
+    {
+      sender.ConnectEth(config.use_dhcp, deviceIP);
+      if (sender.IsEthConnected())
+        Serial.println("Подключение к Ethernet успешно!");
+    }
+  }
+
+  delete[] deviceIP;
 }
 
 // обработчик настроек источника данных
@@ -696,18 +732,10 @@ void WebConfig::HandleDataSource()
   server.send(200, "text/html", response);
 
    // используем все настройки и отправляем данные на сервер
-  byte* deviceIP = ConvertIPToByte(config.device_ip);
   byte* serverIP = ConvertIPToByte(config.server_ip);
 
   if (config.use_wifi)
   {
-    // подключение к wifi
-    if(WiFi.status() != WL_CONNECTED)
-    {
-      sender.ConnectWifi(config.client_ssid, config.client_password, config.use_dhcp, deviceIP);
-      Serial.println("Подключение к Wi-Fi успешно!");
-    }
-
     if (WiFi.status() == WL_CONNECTED)
     {
       if (SendDataToServerWifi(inputManualData, serverIP))
@@ -719,19 +747,9 @@ void WebConfig::HandleDataSource()
         Serial.println("Не удалось отправить данные");
       }
     }
-    else
-    {
-      Serial.println("Не удалось подключиться к wifi");
-    }
   }
   else if (config.use_ethernet)
   {
-    if(!sender.IsEthConnected())
-    {
-      sender.ConnectEth(config.use_dhcp, deviceIP);
-      Serial.println("Подключение к Ethernet успешно!");
-    }
-
     if (sender.IsEthConnected())
     {
       if (SendDataToServerEth(inputManualData, serverIP))
@@ -743,13 +761,7 @@ void WebConfig::HandleDataSource()
         Serial.println("Не удалось отправить данные");
       }
     }
-    else
-    {
-      Serial.println("Не удалось подключиться к Ethernet");
-    }
   }
-
-  delete[] deviceIP;
   delete[] serverIP;
 }
 
@@ -779,6 +791,24 @@ void WebConfig::Start()
   Serial.println("Веб сервер запущен!");
   Serial.print("AP IP адрес: ");
   Serial.println(WiFi.softAPIP());
+
+  //подключаемся к интернету
+  byte* deviceIP = ConvertIPToByte(config.device_ip);
+
+  if (config.use_wifi)
+  {
+    sender.ConnectWifi(config.client_ssid, config.client_password, config.use_dhcp, deviceIP);
+    if (WiFi.status() == WL_CONNECTED)
+      Serial.println("Подключение к Wi-Fi успешно!");
+  }
+  else if(config.use_ethernet)
+  {
+    sender.ConnectEth(config.use_dhcp, deviceIP);
+    if (sender.IsEthConnected())
+      Serial.println("Подключение к Ethernet успешно!");
+  }
+
+  delete[] deviceIP;
 }
 
 // метод цикличной работы сервера
