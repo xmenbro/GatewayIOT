@@ -734,38 +734,38 @@ void WebConfig::HandleDataSource()
       )=====";
   server.send(200, "text/html", response);
 
-   // используем все настройки и отправляем данные на сервер
-  byte* serverIP = ConvertIPToByte(config.server_ip);
+  // // используем все настройки и отправляем данные на сервер
+  // byte* serverIP = ConvertIPToByte(config.server_ip);
 
-  if (config.use_wifi)
-  {
-    if (WiFi.status() == WL_CONNECTED)
-    {
-      if (SendDataToServerWifi(inputManualData, serverIP))
-      {
-        Serial.println("Данные отправлены!");
-      }
-      else
-      {
-        Serial.println("Не удалось отправить данные");
-      }
-    }
-  }
-  else if (config.use_ethernet)
-  {
-    if (sender.IsEthConnected())
-    {
-      if (SendDataToServerEth(inputManualData, serverIP))
-      {
-        Serial.println("Данные отправлены!");
-      }
-      else
-      {
-        Serial.println("Не удалось отправить данные");
-      }
-    }
-  }
-  delete[] serverIP;
+  // if (config.use_wifi)
+  // {
+  //   if (WiFi.status() == WL_CONNECTED)
+  //   {
+  //     if (SendDataToServerWifi(inputManualData, serverIP))
+  //     {
+  //       Serial.println("Данные отправлены!");
+  //     }
+  //     else
+  //     {
+  //       Serial.println("Не удалось отправить данные");
+  //     }
+  //   }
+  // }
+  // else if (config.use_ethernet)
+  // {
+  //   if (sender.IsEthConnected())
+  //   {
+  //     if (SendDataToServerEth(inputManualData, serverIP))
+  //     {
+  //       Serial.println("Данные отправлены!");
+  //     }
+  //     else
+  //     {
+  //       Serial.println("Не удалось отправить данные");
+  //     }
+  //   }
+  // }
+  // delete[] serverIP;
 }
 
 // метод запуска сервера и инициализации
@@ -776,6 +776,7 @@ void WebConfig::Start()
   PrintConfig();
 
   // Запуск точки доступа
+  WiFi.mode(WIFI_AP_STA);
   WiFi.softAP(config.ap_ssid, config.ap_password, 1, false, 4, false, config.ap_encryption);
   
   IPAddress localIP(192,168,2,1);
@@ -818,4 +819,37 @@ void WebConfig::Start()
 void WebConfig::Work()
 {
   server.handleClient();
+
+  // используем все настройки и отправляем данные на сервер
+  byte* serverIP = ConvertIPToByte(config.server_ip);
+
+  if (config.use_wifi)
+  {
+    if (WiFi.status() == WL_CONNECTED)
+    {
+      if (SendDataToServerWifi(config.manualData, serverIP))
+      {
+        Serial.println("Данные отправлены!");
+      }
+      else
+      {
+        Serial.println("Не удалось отправить данные");
+      }
+    }
+  }
+  else if (config.use_ethernet)
+  {
+    if (sender.IsEthConnected())
+    {
+      if (SendDataToServerEth(config.manualData, serverIP))
+      {
+        Serial.println("Данные отправлены!");
+      }
+      else
+      {
+        Serial.println("Не удалось отправить данные");
+      }
+    }
+  }
+  delete[] serverIP;
 }
