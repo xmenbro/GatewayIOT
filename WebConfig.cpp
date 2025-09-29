@@ -489,7 +489,7 @@ void WebConfig::HandleRoot()
 </html>
 )=====";
 
-  server.send(200, "text/html", htmlPage);
+  server.send(200, "text/html; charset=UTF-8", htmlPage);
 }
 
 // обработчик настроек точки доступа
@@ -538,7 +538,7 @@ void WebConfig::HandleAPSettings()
     </html>
     )=====";
 
-  server.send(200, "text/html", response);
+  server.send(200, "text/html; charset=UTF-8", response);
 
   delay(3000);
   ESP.restart();
@@ -568,7 +568,7 @@ void WebConfig::HandleClientSettings()
       </html>
       )=====";
 
-      server.send(200, "text/html", response);
+      server.send(200, "text/html; charset=UTF-8", response);
       return;
   }
 
@@ -593,7 +593,7 @@ void WebConfig::HandleClientSettings()
       </body>
       </html>
       )=====";
-  server.send(200, "text/html", response);
+  server.send(200, "text/html; charset=UTF-8", response);
 
   //подключаемся к интернету
   byte* deviceIP = ConvertIPToByte(config.device_ip);
@@ -639,7 +639,7 @@ void WebConfig::HandleDataSettings()
         </html>
         )=====";
 
-    server.send(200, "text/html", response);
+    server.send(200, "text/html; charset=UTF-8", response);
     return;
   }
 
@@ -680,7 +680,7 @@ void WebConfig::HandleDataSettings()
       </body>
       </html>
       )=====";
-  server.send(200, "text/html", response);
+  server.send(200, "text/html; charset=UTF-8", response);
 
   //подключаемся к интернету
   byte* deviceIP = ConvertIPToByte(config.device_ip);
@@ -732,7 +732,7 @@ void WebConfig::HandleDataSource()
       </body>
       </html>
       )=====";
-  server.send(200, "text/html", response);
+  server.send(200, "text/html; charset=UTF-8", response);
 
   // // используем все настройки и отправляем данные на сервер
   // byte* serverIP = ConvertIPToByte(config.server_ip);
