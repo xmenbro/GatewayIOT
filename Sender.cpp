@@ -17,7 +17,7 @@ bool Sender::EthUDPSend(const char* message, byte* ip, const int udpPort)
     EthUDPClient.stop();
     return false;
   }
-  
+
   EthUDPClient.stop();
   return true;
 }
@@ -25,20 +25,6 @@ bool Sender::EthUDPSend(const char* message, byte* ip, const int udpPort)
 // метод отправки по eth tcp
 bool Sender::EthTCPSend(const char* message, byte* ip, const int tcpPort)
 {
-  //previous version
-  // if (EthTCPClient.connect(ip, tcpPort))
-  // {
-  //   EthTCPClient.print(message);
-  //   EthTCPClient.stop();
-  //   delay(50);
-  // }
-  // else
-  // {
-  //   Serial.println("Connection error");
-  //   EthTCPClient.stop();
-  // }
-  // delay(delayTime);
-
   if (!EthTCPClient.connect(ip, tcpPort)) 
   {
     Serial.println("Ошибка подключения к TCP серверу");
