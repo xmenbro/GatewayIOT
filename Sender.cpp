@@ -4,7 +4,7 @@
 Sender::Sender() : CS(10), mac{0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED} {}
 
 // метод отправки по eth udp
-bool Sender::EthUDPSend(const char* message, byte* ip, const int udpPort, uint8_t delayTime)
+bool Sender::EthUDPSend(const char* message, byte* ip, const int udpPort)
 {
   EthUDPClient.begin(udpPort);
 
@@ -32,7 +32,6 @@ bool Sender::EthUDPSend(const char* message, byte* ip, const int udpPort, uint8_
   
   EthUDPClient.stop();
   delete[] messageWithId;
-  delay(delayTime);
   return true;
 
   // previous version
@@ -44,7 +43,7 @@ bool Sender::EthUDPSend(const char* message, byte* ip, const int udpPort, uint8_
 }
 
 // метод отправки по eth tcp
-bool Sender::EthTCPSend(const char* message, byte* ip, const int tcpPort, uint8_t delayTime)
+bool Sender::EthTCPSend(const char* message, byte* ip, const int tcpPort)
 {
   //previous version
   // if (EthTCPClient.connect(ip, tcpPort))
@@ -82,13 +81,11 @@ bool Sender::EthTCPSend(const char* message, byte* ip, const int tcpPort, uint8_
   
   // Закрываем соединение
   EthTCPClient.stop();
-  delay(delayTime);
-  
   return success;
 }
 
 // метод отправки по TCP через WiFi
-bool Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t delayTime)
+bool Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort)
 {
   if (!WiFiTCPClient.connect(ip, tcpPort)) 
   {
@@ -112,13 +109,11 @@ bool Sender::WiFiTCPSend(String message, byte* ip, const int tcpPort, uint8_t de
   
   // Закрываем соединение
   WiFiTCPClient.stop();
-  delay(delayTime);
-  
   return success;
 }
 
 // метод отправки по wifi udp
-bool Sender::WiFiUDPSend(String message, byte* ip, const int udpPort, uint8_t delayTime)
+bool Sender::WiFiUDPSend(String message, byte* ip, const int udpPort)
 {
   WiFiUDPClient.begin(udpPort);
   
@@ -143,7 +138,6 @@ bool Sender::WiFiUDPSend(String message, byte* ip, const int udpPort, uint8_t de
   Serial.println("ID пакета: " + String(packetId) + ", данные: " + message);
   
   WiFiUDPClient.stop();
-  delay(delayTime);
   return true;
 }
 

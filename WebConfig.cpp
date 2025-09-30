@@ -148,43 +148,35 @@ byte* WebConfig::ConvertIPToByte(char* ip)
 // метод периодичной отправки данных на сервер по wifi
 bool WebConfig::SendDataToServerWifi(String manualData, byte* serverIP)
 {
-  if (serverIP != nullptr && config.server_port != 0)
+  if (config.use_tcp)
   {
-    if (config.use_tcp)
+    if (!config.input_method)
     {
-      if (!config.input_method)
+      if (sender.WiFiTCPSend(manualData, serverIP, config.server_port))
       {
-        if (sender.WiFiTCPSend(manualData, serverIP, config.server_port, config.delay * 1000))
-        {
-          Serial.println("Отправлено по wifi tcp");
-          return true;
-        }
-      }
-      else
-      {
-        // получить ответ от счетчика и отправить по wifi tcp
+        Serial.println("Отправлено по wifi tcp");
+        return true;
       }
     }
-    else if (config.use_udp)
+    else
     {
-      if (!config.input_method)
-      {
-        if (sender.WiFiUDPSend(manualData, serverIP, config.server_port, config.delay * 1000))
-        {
-          Serial.println("Отправлено по wifi udp");
-          return true;
-        }
-      }
-      else
-      {
-        // получить ответ от счетчика и отправить по wifi udp
-      }
+      // получить ответ от счетчика и отправить по wifi tcp
     }
-
   }
-  else
+  else if (config.use_udp)
   {
-      Serial.println("Не удалось подключиться к Wi-Fi.");
+    if (!config.input_method)
+    {
+      if (sender.WiFiUDPSend(manualData, serverIP, config.server_port))
+      {
+        Serial.println("Отправлено по wifi udp");
+        return true;
+      }
+    }
+    else
+    {
+      // получить ответ от счетчика и отправить по wifi udp
+    }
   }
 
   return false;
@@ -193,42 +185,35 @@ bool WebConfig::SendDataToServerWifi(String manualData, byte* serverIP)
 // метод периодической отправки данных на сервер по eth
 bool WebConfig::SendDataToServerEth(String manualData, byte* serverIP)
 {
-  if (serverIP != nullptr && config.server_port != 0)
+  if (config.use_tcp)
   {
-    if (config.use_tcp)
+    if (!config.input_method)
     {
-      if (!config.input_method)
+      if (sender.EthTCPSend(manualData.c_str(), serverIP, config.server_port))
       {
-        if (sender.EthTCPSend(manualData.c_str(), serverIP, config.server_port, config.delay))
-        {
-          Serial.println("Отправлено по eth tcp");
-          return true;
-        }
-      }
-      else
-      {
-        // получить ответ от счетчика и отправить по eth tcp
+        Serial.println("Отправлено по eth tcp");
+        return true;
       }
     }
-    else if (config.use_udp)
+    else
     {
-      if (!config.input_method)
-      {
-        if (sender.EthUDPSend(manualData.c_str(), serverIP, config.server_port, config.delay))
-        {
-          Serial.println("Отправлено по eth udp");
-          return true;
-        }
-      }
-      else
-      {
-            // получить ответ от счетчика и отправить по eth udp
-      }
+      // получить ответ от счетчика и отправить по eth tcp
     }
   }
-  else
+  else if (config.use_udp)
   {
-    Serial.println("Не удалось подключиться к Ethernet.");
+    if (!config.input_method)
+    {
+      if (sender.EthUDPSend(manualData.c_str(), serverIP, config.server_port))
+      {
+        Serial.println("Отправлено по eth udp");
+        return true;
+      }
+    }
+    else
+    {
+            // получить ответ от счетчика и отправить по eth udp
+    }
   }
 
   return false;
@@ -237,20 +222,6 @@ bool WebConfig::SendDataToServerEth(String manualData, byte* serverIP)
 // Обработчик главной страницы
 void WebConfig::HandleRoot() 
 {
-  wifiOptions = "<option value=\"\">---Выберите сеть---</option>";
-  int n = WiFi.scanNetworks();
-  if (n == 0) 
-  {
-    wifiOptions += "<option value=\"\">Сети не найдены</option>";
-  } 
-  else 
-  {
-    for (int i = 0; i < n; ++i) 
-    {
-      wifiOptions += "<option value=\"" + WiFi.SSID(i) + "\">" + WiFi.SSID(i) + " (" + String(WiFi.RSSI(i)) + " dBm)</option>";
-    }
-  }
-
   String htmlPage = R"=====(
 <!DOCTYPE html>
 <html>
@@ -580,6 +551,18 @@ void WebConfig::HandleClientSettings()
   Serial.println("=== Настройки сохранены ===");
   PrintConfig();
 
+  //подключаемся к интернету
+  byte* deviceIP = ConvertIPToByte(config.device_ip);
+
+  if (config.use_wifi)
+  {
+    sender.ConnectWifi(config.client_ssid, config.client_password, config.use_dhcp, deviceIP);
+    if (WiFi.status() == WL_CONNECTED)
+      Serial.println("Подключение к Wi-Fi успешно!");
+  }
+
+  delete[] deviceIP;
+
   response = R"=====(
       <!DOCTYPE html>
       <html>
@@ -595,17 +578,6 @@ void WebConfig::HandleClientSettings()
       )=====";
   server.send(200, "text/html; charset=UTF-8", response);
 
-  //подключаемся к интернету
-  byte* deviceIP = ConvertIPToByte(config.device_ip);
-
-  if (config.use_wifi)
-  {
-    sender.ConnectWifi(config.client_ssid, config.client_password, config.use_dhcp, deviceIP);
-    if (WiFi.status() == WL_CONNECTED)
-      Serial.println("Подключение к Wi-Fi успешно!");
-  }
-
-  delete[] deviceIP;
 }
 
 // обработчик настроек передачи данных
@@ -733,39 +705,6 @@ void WebConfig::HandleDataSource()
       </html>
       )=====";
   server.send(200, "text/html; charset=UTF-8", response);
-
-  // // используем все настройки и отправляем данные на сервер
-  // byte* serverIP = ConvertIPToByte(config.server_ip);
-
-  // if (config.use_wifi)
-  // {
-  //   if (WiFi.status() == WL_CONNECTED)
-  //   {
-  //     if (SendDataToServerWifi(inputManualData, serverIP))
-  //     {
-  //       Serial.println("Данные отправлены!");
-  //     }
-  //     else
-  //     {
-  //       Serial.println("Не удалось отправить данные");
-  //     }
-  //   }
-  // }
-  // else if (config.use_ethernet)
-  // {
-  //   if (sender.IsEthConnected())
-  //   {
-  //     if (SendDataToServerEth(inputManualData, serverIP))
-  //     {
-  //       Serial.println("Данные отправлены!");
-  //     }
-  //     else
-  //     {
-  //       Serial.println("Не удалось отправить данные");
-  //     }
-  //   }
-  // }
-  // delete[] serverIP;
 }
 
 // метод запуска сервера и инициализации
@@ -774,6 +713,21 @@ void WebConfig::Start()
   // Загрузка конфигурации
   LoadConfig();
   PrintConfig();
+
+  //поиск доступных сетей
+  wifiOptions = "<option value=\"\">---Выберите сеть---</option>";
+  int n = WiFi.scanNetworks();
+  if (n == 0) 
+  {
+    wifiOptions += "<option value=\"\">Сети не найдены</option>";
+  } 
+  else 
+  {
+    for (int i = 0; i < n; ++i) 
+    {
+      wifiOptions += "<option value=\"" + WiFi.SSID(i) + "\">" + WiFi.SSID(i) + " (" + String(WiFi.RSSI(i)) + " dBm)</option>";
+    }
+  }
 
   // Запуск точки доступа
   WiFi.mode(WIFI_AP_STA);
@@ -835,6 +789,7 @@ void WebConfig::Work()
       {
         Serial.println("Не удалось отправить данные");
       }
+      delay(config.delay * 1000);
     }
   }
   else if (config.use_ethernet)
@@ -849,6 +804,7 @@ void WebConfig::Work()
       {
         Serial.println("Не удалось отправить данные");
       }
+      delay(config.delay * 1000);
     }
   }
   delete[] serverIP;
