@@ -222,6 +222,12 @@ bool WebConfig::SendDataToServerEth(String manualData, byte* serverIP)
 // Обработчик главной страницы
 void WebConfig::HandleRoot() 
 {
+  String locIP = "";
+  if (WiFi.status() == WL_CONNECTED)
+    locIP = WiFi.localIP().toString();
+  else if(sender.IsEthConnected())
+    locIP = Ethernet.localIP().toString();
+
   String htmlPage = R"=====(
 <!DOCTYPE html>
 <html>
@@ -231,7 +237,7 @@ void WebConfig::HandleRoot()
 </head>
 <body>
     <h1>Сетевые настройки</h1>
-    <p>Текущий IP: )=====" + WiFi.localIP().toString() + R"=====(</p>
+    <p>Текущий IP: )=====" + locIP + R"=====(</p>
     <form action="/ap_settings" method="POST">
       <fieldset style="margin-bottom: 20px;">
           <legend style="font-weight: bold;">Настройка точки доступа Wi-Fi</legend>
@@ -551,18 +557,6 @@ void WebConfig::HandleClientSettings()
   Serial.println("=== Настройки сохранены ===");
   PrintConfig();
 
-  //подключаемся к интернету
-  byte* deviceIP = ConvertIPToByte(config.device_ip);
-
-  if (config.use_wifi)
-  {
-    sender.ConnectWifi(config.client_ssid, config.client_password, config.use_dhcp, deviceIP);
-    if (WiFi.status() == WL_CONNECTED)
-      Serial.println("Подключение к Wi-Fi успешно!");
-  }
-
-  delete[] deviceIP;
-
   response = R"=====(
       <!DOCTYPE html>
       <html>
@@ -577,6 +571,8 @@ void WebConfig::HandleClientSettings()
       </html>
       )=====";
   server.send(200, "text/html; charset=UTF-8", response);
+  delay(3000);
+  ESP.restart();
 
 }
 
@@ -589,8 +585,10 @@ void WebConfig::HandleDataSettings()
   String portServer = server.arg("portServer");
   String ipType = server.arg("ipType");
   String deviceIp = server.arg("localIP");
-  String delay = server.arg("periodDataSending");
+  String delaySend = server.arg("periodDataSending");
   String response;
+  bool prevWifi = config.use_wifi;
+  bool prevEth = config.use_ethernet;
 
   // Проверки
   if (!IsValidIP(ipAdressServer))
@@ -633,7 +631,7 @@ void WebConfig::HandleDataSettings()
   config.server_port = (uint16_t)portServer.toInt();
   config.use_udp = (protocolType == "udp");
   strncpy(config.server_ip, ipAdressServer.c_str(), sizeof(config.server_ip));
-  config.delay = (uint8_t)delay.toInt();
+  config.delay = (uint8_t)delaySend.toInt();
 
   SaveConfig();
   Serial.println("=== Настройки сохранены ===");
@@ -654,29 +652,11 @@ void WebConfig::HandleDataSettings()
       )=====";
   server.send(200, "text/html; charset=UTF-8", response);
 
-  //подключаемся к интернету
-  byte* deviceIP = ConvertIPToByte(config.device_ip);
-
-  if (config.use_wifi)
+  if ((config.use_ethernet != prevEth) || (config.use_wifi != prevWifi))
   {
-    if (WiFi.status() != WL_CONNECTED)
-    {
-      sender.ConnectWifi(config.client_ssid, config.client_password, config.use_dhcp, deviceIP);
-      if (WiFi.status() == WL_CONNECTED)
-        Serial.println("Подключение к Wi-Fi успешно!");
-    }
+    delay(3000);
+    ESP.restart();
   }
-  else if(config.use_ethernet)
-  {
-    if (!sender.IsEthConnected())
-    {
-      sender.ConnectEth(config.use_dhcp, deviceIP);
-      if (sender.IsEthConnected())
-        Serial.println("Подключение к Ethernet успешно!");
-    }
-  }
-
-  delete[] deviceIP;
 }
 
 // обработчик настроек источника данных
