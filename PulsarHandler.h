@@ -58,11 +58,11 @@ private:
   // Универсальный метод получения и обработки данных
   bool ReceiveAndProcessData(const Frame frame, std::function<void(uint8_t*, size_t)> handler);
   // Обработчик для извлечения сетевого адреса
-  void HandleNetAddress(uint8_t* buffer, size_t dataLen);
+  String HandleNetAddress(uint8_t* buffer, size_t dataLen);
   // Обработчик для получения значений каналов
-  void HandleChannels(uint8_t* buffer, size_t dataLen);
+  String HandleChannels(uint8_t* buffer, size_t dataLen);
   // Обработчик для получения даты и времени
-  void HandleDateTime(uint8_t* buffer, size_t dataLen);
+  String HandleDateTime(uint8_t* buffer, size_t dataLen);
   // метод для считывания значений каналов
   float* GetChannelsValues(const uint8_t *data, size_t dataLength);
   // метод для получения даты и времени
@@ -70,15 +70,15 @@ private:
   // метод вывода данных
   void PrintData(uint8_t* data, size_t len);
   // метод вывода даты и времени
-  void PrintDateTime(const DateTime dateTime);
+  String PrintDateTime(const DateTime dateTime);
   // метод валидации фрейма
   bool CheckData(const uint8_t *receivedData, size_t receivedLength, const Frame sentFrame);
   // метод получения сетевого адреса
-  void GetNetAddress();
+  String GetNetAddress();
   // метод чтения каналов
-  void ReadChannels();
+  String ReadChannels();
   // метод чтения параметров
-  void ReadParams();
+  String ReadParams();
   // метод расчета CRC
   uint16_t crc16(void const *data, size_t size);
   // метод инициализации параметров устройства
@@ -87,5 +87,5 @@ public:
 // методы
   PulsarHandler(HardwareSerial& serial = Serial1); // конструктор
   ~PulsarHandler(); // деструктор
-  void ReadData(); // метод чтения всех данных со счетчика
+  String ReadData(); // метод чтения всех данных со счетчика
 };

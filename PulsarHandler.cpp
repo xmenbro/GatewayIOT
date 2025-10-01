@@ -175,37 +175,47 @@ bool PulsarHandler::ReceiveAndProcessData(const Frame frame, std::function<void(
 }
 
 // Обработчик для извлечения сетевого адреса
-void PulsarHandler::HandleNetAddress(uint8_t* buffer, size_t dataLen)
+String PulsarHandler::HandleNetAddress(uint8_t* buffer, size_t dataLen)
 {
   netAddress = 0;
+  String addr = "";
   for (int i = 0; i < 4 && i < dataLen; i++) 
   {
     netAddress = (netAddress << 8) | buffer[i];
+    addr += String(buffer[i], HEX);
+    if (i < 3) addr += ".";
   }
+  return addr;
 }
 
 // Обработчик для получения значений каналов
-void PulsarHandler::HandleChannels(uint8_t* buffer, size_t dataLen)
+String PulsarHandler::HandleChannels(uint8_t* buffer, size_t dataLen)
 {
   float* channelValues = GetChannelsValues(buffer, dataLen);
+  String channelsStr = "";
   
   Serial.println("\nChannel values:");
+  channelsStr = "\nChannel values:";
   for (int i = 0; i < channelsCount; i++) 
   {
     Serial.print("Channel ");
     Serial.print(i + 1);
     Serial.print(": ");
     Serial.println(channelValues[i], 6);
+    channelsStr += "Channel " + String(i + 1) + ": " + String(channelValues[i]) + "\n";
   }
   
   delete[] channelValues;
+  return channelsStr;
 }
 
 // Обработчик для получения даты и времени
-void PulsarHandler::HandleDateTime(uint8_t* buffer, size_t dataLen)
+String PulsarHandler::HandleDateTime(uint8_t* buffer, size_t dataLen)
 {
+  String dateTimeStr = "";
   DateTime dateTime = GetCurrentDateTime(buffer, dataLen);
-  PrintDateTime(dateTime);
+  dateTimeStr = PrintDateTime(dateTime);
+  return dateTimeStr;
 }
 
 // метод для считывания значений каналов
@@ -268,32 +278,56 @@ void PulsarHandler::PrintData(uint8_t* data, size_t len)
 }
 
 // метод вывода даты и времени
-void PulsarHandler::PrintDateTime(const DateTime dateTime)
+String PulsarHandler::PrintDateTime(const DateTime dateTime)
 {
+  String dateTimeStr = "";
   Serial.println("\nDate and Time:");
   Serial.print("Date: ");
-  if (dateTime.day < 10) 
+  dateTimeStr = "\nDate and Time:\nDate: ";
+  if (dateTime.day < 10)
+  {
     Serial.print("0");
+    dateTimeStr += "0";
+  }
   Serial.print(dateTime.day);
   Serial.print(".");
-  if (dateTime.month < 10) 
+  dateTimeStr += String(dateTime.day) + ".";
+  if (dateTime.month < 10)
+  {
     Serial.print("0");
+    dateTimeStr += "0";
+  }
   Serial.print(dateTime.month);
   Serial.print(".");
   Serial.println(2000 + dateTime.year);
   
   Serial.print("Time: ");
-  if (dateTime.hour < 10) 
+  dateTimeStr += String(dateTime.month) + "." + String(2000 + dateTime.year) + "\n" + "Time: ";
+  if (dateTime.hour < 10)
+  {
     Serial.print("0");
+    dateTimeStr += "0";
+  }
   Serial.print(dateTime.hour);
   Serial.print(":");
-  if (dateTime.minute < 10) 
+  dateTimeStr += String(dateTime.hour) + ":";
+  if (dateTime.minute < 10)
+  {
     Serial.print("0");
+    dateTimeStr += "0";
+  }
   Serial.print(dateTime.minute);
   Serial.print(":");
-  if (dateTime.second < 10) 
+  dateTimeStr += String(dateTime.minute) + ":";
+  if (dateTime.second < 10)
+  {
     Serial.print("0");
+    dateTimeStr += "0";
+  } 
   Serial.println(dateTime.second);
+  dateTimeStr += String(dateTime.second) + "\n";
+  
+  return dateTimeStr;
 }
 
 // метод валидации фрейма
@@ -353,10 +387,11 @@ bool PulsarHandler::CheckData(const uint8_t *receivedData, size_t receivedLength
 }
 
 // метод получения сетевого адреса
-void PulsarHandler::GetNetAddress()
+String PulsarHandler::GetNetAddress()
 {
   Frame addressRequest;
   memset(&addressRequest, 0, sizeof(Frame)); // Обнуляем структуру
+  String netAddrStr = "";
   
   // Заполняем поля
   addressRequest.address[0] = 0x00;
@@ -374,21 +409,23 @@ void PulsarHandler::GetNetAddress()
   SendUart(addressRequest);
   delay(500);
 
-  if (!ReceiveAndProcessData(addressRequest, [this](uint8_t* buffer, size_t dataLen) {
-    HandleNetAddress(buffer, dataLen);
+  if (!ReceiveAndProcessData(addressRequest, [this, &netAddrStr](uint8_t* buffer, size_t dataLen) {
+    netAddrStr = HandleNetAddress(buffer, dataLen);
   })) 
   {
     Serial.println("Не удалось получить сетевой адрес(");
   }
 
   delay(1000);
+  return netAddrStr;
 }
 
 // метод чтения каналов
-void PulsarHandler::ReadChannels()
+String PulsarHandler::ReadChannels()
 {
   // запрос на чтение каналов
   Frame channels;
+  String channelsValuesStr = "";
   memset(&channels, 0, sizeof(Frame));
 
   channels.address[0] = (netAddress >> 24) & 0xFF;
@@ -407,21 +444,23 @@ void PulsarHandler::ReadChannels()
   SendUart(channels);
   delay(500);
 
-  if (!ReceiveAndProcessData(channels, [this](uint8_t* buffer, size_t dataLen) {
-    HandleChannels(buffer, dataLen);
+   if (!ReceiveAndProcessData(channels, [this, &channelsValuesStr](uint8_t* buffer, size_t dataLen) {
+    channelsValuesStr = HandleChannels(buffer, dataLen);
   })) 
   {
     Serial.println("Не удалось считать каналы(");
   }
 
   delay(1000);
+  return channelsValuesStr;
 }
 
 // метод чтения параметров
-void PulsarHandler::ReadParams()
+String PulsarHandler::ReadParams()
 {
   //12 22 36 91 04 0A 01 00 1A 35
   Frame dateTimeParam;
+  String paramsStr = "";
   memset(&dateTimeParam, 0, sizeof(Frame));
 
   dateTimeParam.address[0] = (netAddress >> 24) & 0xFF;
@@ -439,7 +478,7 @@ void PulsarHandler::ReadParams()
     delay(500);
 
     int paramIndex = i; // сохраняем индекс для лямбды
-    if (!ReceiveAndProcessData(deviceParams[i].frame, [this, paramIndex](uint8_t* buffer, size_t dataLen) 
+    if (!ReceiveAndProcessData(deviceParams[i].frame, [this, paramIndex, &paramsStr](uint8_t* buffer, size_t dataLen) 
     {
       uint64_t payload = GetPayload(buffer, dataLen);
       Serial.print(deviceParams[paramIndex].name);
@@ -447,6 +486,7 @@ void PulsarHandler::ReadParams()
       Serial.print(payload, DEC);
       Serial.print(" ");
       Serial.println(deviceParams[paramIndex].unit);
+      paramsStr += String(deviceParams[paramIndex].name) + ": " + String(payload, DEC) + " " + String(deviceParams[paramIndex].unit) + "\n";
     })) 
     {
       Serial.print("Не удалось считать параметр: ");
@@ -458,7 +498,7 @@ void PulsarHandler::ReadParams()
   SendUart(dateTimeParam);
   delay(500);
 
-  if (!ReceiveAndProcessData(dateTimeParam, [this](uint8_t* buffer, size_t dataLen) {
+  if (!ReceiveAndProcessData(dateTimeParam, [this, &paramsStr](uint8_t* buffer, size_t dataLen) {
     HandleDateTime(buffer, dataLen);
   })) 
   {
@@ -466,6 +506,7 @@ void PulsarHandler::ReadParams()
   }
 
   delay(5000);
+  return paramsStr;
 }
 
 // метод расчета CRC
@@ -484,9 +525,12 @@ uint16_t PulsarHandler::crc16(void const *data, size_t size)
 }
 
 // метод чтения всех данных со счетчика
-void PulsarHandler::ReadData()
+String PulsarHandler::ReadData()
 {
-  ReadChannels();
-  ReadParams();
+  String result = "";
+  result += ReadChannels();
+  result += "\n\n";
+  result += ReadParams();
   delay(500);
+  return result;
 }
