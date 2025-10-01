@@ -14,7 +14,6 @@ private:
   int channelsCount; // количество каналов счетчика
   int paramsCount; // количество параметров счетчика
   uint32_t netAddress; // сетевой адрес счетчика
-  String netAddressStr; // строка сетевого адреса
 
   // Cтруктура фрейма
   struct Frame 

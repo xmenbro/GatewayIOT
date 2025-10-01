@@ -7,13 +7,8 @@ PulsarHandler::PulsarHandler(HardwareSerial& serial): pulsarUART(serial), tx(11)
   pulsarUART.begin(9600, SERIAL_8N1, rx, tx);
   delay(500);
   
-  //netAddressStr = GetNetAddress();
-  
   // инициализируем параметры после получения адреса
   InitDeviceParams();
-  
-  //Serial.print("Network Address (HEX): 0x");
-  //Serial.println(netAddress, HEX);
 }
 
 // деструктор
@@ -527,7 +522,7 @@ uint16_t PulsarHandler::crc16(void const *data, size_t size)
 // метод чтения всех данных со счетчика
 String PulsarHandler::ReadData()
 {
-  netAddressStr = GetNetAddress();
+  String netAddressStr = GetNetAddress();
   String result = "";
   result += "\nСетевой адрес: " + netAddressStr + "\n";
   result += ReadChannels();
