@@ -161,6 +161,13 @@ bool WebConfig::SendDataToServerWifi(String manualData, byte* serverIP)
     else
     {
       // получить ответ от счетчика и отправить по wifi tcp
+      String data = pulsarHandler.ReadData();
+      if (sender.WiFiTCPSend(data, serverIP, config.server_port))
+      {
+        Serial.println("Отправлено по wifi tcp");
+        return true;
+      }
+
     }
   }
   else if (config.use_udp)
@@ -176,6 +183,12 @@ bool WebConfig::SendDataToServerWifi(String manualData, byte* serverIP)
     else
     {
       // получить ответ от счетчика и отправить по wifi udp
+      String data = pulsarHandler.ReadData();
+      if (sender.WiFiUDPSend(data, serverIP, config.server_port))
+      {
+        Serial.println("Отправлено по wifi udp");
+        return true;
+      }
     }
   }
 
@@ -198,6 +211,12 @@ bool WebConfig::SendDataToServerEth(String manualData, byte* serverIP)
     else
     {
       // получить ответ от счетчика и отправить по eth tcp
+      String data = pulsarHandler.ReadData();
+      if (sender.EthTCPSend(data.c_str(), serverIP, config.server_port))
+      {
+        Serial.println("Отправлено по eth tcp");
+        return true;
+      }
     }
   }
   else if (config.use_udp)
@@ -212,7 +231,13 @@ bool WebConfig::SendDataToServerEth(String manualData, byte* serverIP)
     }
     else
     {
-            // получить ответ от счетчика и отправить по eth udp
+      // получить ответ от счетчика и отправить по eth udp
+      String data = pulsarHandler.ReadData();
+      if (sender.EthUDPSend(data.c_str(), serverIP, config.server_port))
+      {
+        Serial.println("Отправлено по eth udp");
+        return true;
+      }
     }
   }
 

@@ -7,13 +7,13 @@ PulsarHandler::PulsarHandler(HardwareSerial& serial): pulsarUART(serial), tx(11)
   pulsarUART.begin(9600, SERIAL_8N1, rx, tx);
   delay(500);
   
-  GetNetAddress();
+  //netAddressStr = GetNetAddress();
   
   // инициализируем параметры после получения адреса
   InitDeviceParams();
   
-  Serial.print("Network Address (HEX): 0x");
-  Serial.println(netAddress, HEX);
+  //Serial.print("Network Address (HEX): 0x");
+  //Serial.println(netAddress, HEX);
 }
 
 // деструктор
@@ -195,7 +195,7 @@ String PulsarHandler::HandleChannels(uint8_t* buffer, size_t dataLen)
   String channelsStr = "";
   
   Serial.println("\nChannel values:");
-  channelsStr = "\nChannel values:";
+  channelsStr = "\nChannel values:\n";
   for (int i = 0; i < channelsCount; i++) 
   {
     Serial.print("Channel ");
@@ -499,7 +499,7 @@ String PulsarHandler::ReadParams()
   delay(500);
 
   if (!ReceiveAndProcessData(dateTimeParam, [this, &paramsStr](uint8_t* buffer, size_t dataLen) {
-    HandleDateTime(buffer, dataLen);
+    paramsStr += HandleDateTime(buffer, dataLen);
   })) 
   {
       Serial.println("Не удалось считать дату и время(");
@@ -527,7 +527,9 @@ uint16_t PulsarHandler::crc16(void const *data, size_t size)
 // метод чтения всех данных со счетчика
 String PulsarHandler::ReadData()
 {
+  netAddressStr = GetNetAddress();
   String result = "";
+  result += "\nСетевой адрес: " + netAddressStr + "\n";
   result += ReadChannels();
   result += "\n\n";
   result += ReadParams();
