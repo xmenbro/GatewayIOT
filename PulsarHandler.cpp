@@ -1,13 +1,13 @@
 #include "PulsarHandler.h"
 
 // конструктор по умолчанию
-PulsarHandler::PulsarHandler(HardwareSerial& serial): pulsarUART(serial), tx(11), rx(10), channelsCount(6), paramsCount(6), netAddress(0)
+PulsarHandler::PulsarHandler(HardwareSerial& serial): pulsarUART(serial), tx(6), rx(7), channelsCount(6), paramsCount(6), netAddress(0)
 {
   deviceParams = new DeviceParam[paramsCount];
   pulsarUART.begin(9600, SERIAL_8N1, rx, tx);
   delay(500);
   
-  // инициализируем параметры после получения адреса
+  // инициализируем параметры
   InitDeviceParams();
 }
 
