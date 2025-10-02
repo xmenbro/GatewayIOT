@@ -178,7 +178,6 @@ String PulsarHandler::HandleNetAddress(uint8_t* buffer, size_t dataLen)
   {
     netAddress = (netAddress << 8) | buffer[i];
     addr += String(buffer[i], HEX);
-    if (i < 3) addr += ".";
   }
   return addr;
 }
