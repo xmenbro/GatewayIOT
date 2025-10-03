@@ -2,7 +2,7 @@
 
 // конструктор по умолчанию
 WebConfig::WebConfig() : server(80), EEPROMSize(sizeof(Config)), defaultAPSSID("ESP32"), defaultAPPassword("qwerty123"),
-previousSendTime(0), isSending(false);
+previousSendTime(0), isSending(false)
 {
 }
 
