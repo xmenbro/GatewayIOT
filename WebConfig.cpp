@@ -1,7 +1,8 @@
 #include "WebConfig.h"
 
 // конструктор по умолчанию
-WebConfig::WebConfig() : server(80), EEPROMSize(sizeof(Config)), defaultAPSSID("ESP32"), defaultAPPassword("qwerty123")
+WebConfig::WebConfig() : server(80), EEPROMSize(sizeof(Config)), defaultAPSSID("ESP32"), defaultAPPassword("qwerty123"),
+previousSendTime(0), isSending(false);
 {
 }
 
@@ -148,100 +149,93 @@ byte* WebConfig::ConvertIPToByte(char* ip)
 // метод периодичной отправки данных на сервер по wifi
 bool WebConfig::SendDataToServerWifi(String manualData, byte* serverIP)
 {
+  if (serverIP == nullptr)
+    return false;
+
+  bool result = false;
+  
   if (config.use_tcp)
   {
     if (!config.input_method)
     {
-      if (sender.WiFiTCPSend(manualData, serverIP, config.server_port))
-      {
-        Serial.println("Отправлено по wifi tcp");
-        return true;
-      }
+      result = sender.WiFiTCPSend(manualData, serverIP, config.server_port);
     }
     else
     {
-      // получить ответ от счетчика и отправить по wifi tcp
       String data = pulsarHandler.ReadData();
-      if (sender.WiFiTCPSend(data, serverIP, config.server_port))
-      {
-        Serial.println("Отправлено по wifi tcp");
-        return true;
-      }
-
+      result = sender.WiFiTCPSend(data, serverIP, config.server_port);
+    }
+    
+    if (result) 
+    {
+      Serial.println("Отправлено по WiFi TCP");
     }
   }
   else if (config.use_udp)
   {
     if (!config.input_method)
     {
-      if (sender.WiFiUDPSend(manualData, serverIP, config.server_port))
-      {
-        Serial.println("Отправлено по wifi udp");
-        return true;
-      }
+      result = sender.WiFiUDPSend(manualData, serverIP, config.server_port);
     }
     else
     {
-      // получить ответ от счетчика и отправить по wifi udp
       String data = pulsarHandler.ReadData();
-      if (sender.WiFiUDPSend(data, serverIP, config.server_port))
-      {
-        Serial.println("Отправлено по wifi udp");
-        return true;
-      }
+      result = sender.WiFiUDPSend(data, serverIP, config.server_port);
+    }
+    
+    if (result) 
+    {
+      Serial.println("Отправлено по WiFi UDP");
     }
   }
 
-  return false;
+  return result;
 }
 
 // метод периодической отправки данных на сервер по eth
 bool WebConfig::SendDataToServerEth(String manualData, byte* serverIP)
 {
+  if (serverIP == nullptr)
+    return false;
+
+  bool result = false;
+  
   if (config.use_tcp)
   {
     if (!config.input_method)
     {
-      if (sender.EthTCPSend(manualData.c_str(), serverIP, config.server_port))
-      {
-        Serial.println("Отправлено по eth tcp");
-        return true;
-      }
+      result = sender.EthTCPSend(manualData.c_str(), serverIP, config.server_port);
     }
     else
     {
-      // получить ответ от счетчика и отправить по eth tcp
       String data = pulsarHandler.ReadData();
-      if (sender.EthTCPSend(data.c_str(), serverIP, config.server_port))
-      {
-        Serial.println("Отправлено по eth tcp");
-        return true;
-      }
+      result = sender.EthTCPSend(data.c_str(), serverIP, config.server_port);
+    }
+    
+    if (result) 
+    {
+      Serial.println("Отправлено по Ethernet TCP");
     }
   }
   else if (config.use_udp)
   {
     if (!config.input_method)
     {
-      if (sender.EthUDPSend(manualData.c_str(), serverIP, config.server_port))
-      {
-        Serial.println("Отправлено по eth udp");
-        return true;
-      }
+      result = sender.EthUDPSend(manualData.c_str(), serverIP, config.server_port);
     }
     else
     {
-      // получить ответ от счетчика и отправить по eth udp
       String data = pulsarHandler.ReadData();
-      if (sender.EthUDPSend(data.c_str(), serverIP, config.server_port))
-      {
-        Serial.println("Отправлено по eth udp");
-        return true;
-      }
+      result = sender.EthUDPSend(data.c_str(), serverIP, config.server_port);
+    }
+    
+    if (result) 
+    {
+      Serial.println("Отправлено по Ethernet UDP");
     }
   }
 
-  return false;
+  return result;
 }
 
 // Обработчик главной страницы
@@ -405,7 +399,7 @@ void WebConfig::HandleRoot()
           <input type="number" id="portServer" name="portServer" min="0" max="65535" required value=")=====" + String(config.server_port) + R"=====("><br><br>
           
           <label>Переодичность отправки данных (сек):</label><br>
-          <input type="number" id="periodDataSending" name="periodDataSending" max="20" min="1" required value=")=====" + String(config.delay) + R"=====("><br><br>
+          <input type="number" id="periodDataSending" name="periodDataSending" max="180" min="1" required value=")=====" + String(config.delay) + R"=====("><br><br>
 
           <button type="submit">Сохранить</button>
           <button type="reset">Отмена</button>
@@ -779,38 +773,31 @@ void WebConfig::Work()
 {
   server.handleClient();
 
-  // используем все настройки и отправляем данные на сервер
-  byte* serverIP = ConvertIPToByte(config.server_ip);
-
-  if (config.use_wifi)
+  // Неблокирующая периодическая отправка данных
+  unsigned long currentTime = millis();
+  
+  if (currentTime - previousSendTime >= config.delay * 1000UL)
   {
-    if (WiFi.status() == WL_CONNECTED)
+    previousSendTime = currentTime;
+    
+    // Используем все настройки и отправляем данные на сервер
+    byte* serverIP = ConvertIPToByte(config.server_ip);
+    
+    if (config.use_wifi && WiFi.status() == WL_CONNECTED)
     {
-      if (SendDataToServerWifi(config.manualData, serverIP))
+      if (!SendDataToServerWifi(config.manualData, serverIP))
       {
-        Serial.println("Данные отправлены!");
+        Serial.println("Не удалось отправить данные по WiFi");
       }
-      else
-      {
-        Serial.println("Не удалось отправить данные");
-      }
-      delay(config.delay * 1000);
     }
-  }
-  else if (config.use_ethernet)
-  {
-    if (sender.IsEthConnected())
+    else if (config.use_ethernet && sender.IsEthConnected())
     {
-      if (SendDataToServerEth(config.manualData, serverIP))
+      if (!SendDataToServerEth(config.manualData, serverIP))
       {
-        Serial.println("Данные отправлены!");
+        Serial.println("Не удалось отправить данные по Ethernet");
       }
-      else
-      {
-        Serial.println("Не удалось отправить данные");
-      }
-      delay(config.delay * 1000);
     }
+    
+    delete[] serverIP;
   }
-  delete[] serverIP;
 }

@@ -14,6 +14,8 @@ class WebConfig
 private:
   // поля
   WebServer server;  // web server
+  unsigned long previousSendTime;
+  bool isSending;
   // Структура для хранения настроек
   struct Config 
   {
