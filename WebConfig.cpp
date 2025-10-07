@@ -608,6 +608,7 @@ void WebConfig::HandleDataSettings()
   String response;
   bool prevWifi = config.use_wifi;
   bool prevEth = config.use_ethernet;
+  bool prevDhcp = config.use_dhcp;
 
   // Проверки
   if (!IsValidIP(ipAdressServer))
@@ -671,7 +672,7 @@ void WebConfig::HandleDataSettings()
       )=====";
   server.send(200, "text/html; charset=UTF-8", response);
 
-  if ((config.use_ethernet != prevEth) || (config.use_wifi != prevWifi))
+  if ((config.use_ethernet != prevEth) || (config.use_wifi != prevWifi) || (config.use_dhcp != prevDhcp))
   {
     delay(3000);
     ESP.restart();
