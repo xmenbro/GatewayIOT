@@ -265,9 +265,7 @@ void WebConfig::HandleRoot()
           <label>Тип шифрования:</label><br>
           <select id="typeEncrypt" name="typeEncrypt" required>
               <option value="WIFI_AUTH_OPEN">Без шифрования</option>
-              <option value="WIFI_AUTH_WEP">Шифрование WEP</option>
               <option value="WIFI_AUTH_WPA_WPA2_PSK">Шифрование WPA/WPA2</option>
-              <option value="WIFI_AUTH_WPA2_ENTERPRISE">Шифрование WPA2 Enterprise</option>
               <option value="WIFI_AUTH_WPA3_PSK">Шифрование WPA3</option>
           </select><br><br>
           <label>Пароль:</label><br>
@@ -288,11 +286,9 @@ void WebConfig::HandleRoot()
               switch(parseInt(value)) 
               {
                   case 0: return "WIFI_AUTH_OPEN";
-                  case 1: return "WIFI_AUTH_WEP";
                   case 2: return "WIFI_AUTH_WPA_WPA2_PSK";
                   case 3: return "WIFI_AUTH_WPA_WPA2_PSK";
                   case 4: return "WIFI_AUTH_WPA_WPA2_PSK";
-                  case 5: return "WIFI_AUTH_WPA2_ENTERPRISE";
                   case 6: return "WIFI_AUTH_WPA3_PSK";
                   case 7: return "WIFI_AUTH_WPA3_PSK";
                   default: return "WIFI_AUTH_WPA_WPA2_PSK";
