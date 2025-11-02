@@ -1,9 +1,15 @@
-void setup() {
-  // put your setup code here, to run once:
+#include "WebConfig.h"
 
+WebConfig webConfig;
+
+void setup() 
+{
+  Serial.begin(115200);
+  delay(2000);
+  webConfig.Start();
 }
 
-void loop() {
-  // put your main code here, to run repeatedly:
-
+void loop() 
+{
+  webConfig.Work();
 }
