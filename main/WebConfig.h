@@ -73,8 +73,10 @@ private:
   bool SendDataToServerEth(String manualData, byte* serverIP); // метод периодической отправки данных на сервер по eth
 
 public:
+  // Задачи
+  void HandleServerTask(); // задача работы сервера
+  void OperateDataTask(); // задача обработки данных
   // методы
   WebConfig();
   void Start();  // метод запуска сервера и инициализации
-  void Work();   // метод цикличной работы сервера
 };

@@ -765,36 +765,48 @@ void WebConfig::Start()
   delete[] deviceIP;
 }
 
-// метод цикличной работы сервера
-void WebConfig::Work()
+// задача работы сервера
+void WebConfig::HandleServerTask()
 {
-  server.handleClient();
-
-  // Неблокирующая периодическая отправка данных
-  unsigned long currentTime = millis();
-  
-  if (currentTime - previousSendTime >= config.delay * 1000UL)
+  while(true)
   {
-    previousSendTime = currentTime;
-    
-    // Используем все настройки и отправляем данные на сервер
-    byte* serverIP = ConvertIPToByte(config.server_ip);
-    
-    if (config.use_wifi && WiFi.status() == WL_CONNECTED)
+    server.handleClient();
+    delay(10);
+  }
+}
+
+// задача обработки данных
+void WebConfig::OperateDataTask()
+{
+  // Неблокирующая периодическая отправка данных
+  while(true)
+  {
+    unsigned long currentTime = millis();
+  
+    if (currentTime - previousSendTime >= config.delay * 1000UL) 
     {
-      if (!SendDataToServerWifi(config.manualData, serverIP))
+      previousSendTime = currentTime;
+
+      // Используем все настройки и отправляем данные на сервер
+      byte* serverIP = ConvertIPToByte(config.server_ip);
+
+      if (config.use_wifi && WiFi.status() == WL_CONNECTED) 
       {
-        Serial.println("Не удалось отправить данные по WiFi");
-      }
-    }
-    else if (config.use_ethernet && sender.IsEthConnected())
-    {
-      if (!SendDataToServerEth(config.manualData, serverIP))
+        if (!SendDataToServerWifi(config.manualData, serverIP)) 
+        {
+          Serial.println("Не удалось отправить данные по WiFi");
+        }
+      } 
+      else if (config.use_ethernet && sender.IsEthConnected()) 
       {
-        Serial.println("Не удалось отправить данные по Ethernet");
+        if (!SendDataToServerEth(config.manualData, serverIP)) 
+        {
+          Serial.println("Не удалось отправить данные по Ethernet");
+        }
       }
+
+      delete[] serverIP;
     }
-    
-    delete[] serverIP;
+    delay(100);
   }
 }
