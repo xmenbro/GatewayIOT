@@ -88,4 +88,5 @@ public:
   PulsarHandler(HardwareSerial& serial = Serial1); // конструктор
   ~PulsarHandler(); // деструктор
   String ReadData(); // метод чтения всех данных со счетчика
+  void Begin(); // метод инициализации UART
 };

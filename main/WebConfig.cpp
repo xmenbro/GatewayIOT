@@ -9,6 +9,7 @@ previousSendTime(0), isSending(false)
 // метод для сохранения в конфиг
 void WebConfig::SaveConfig() 
 {
+  config.magic = 0xDEADBEEF;
   EEPROM.begin(EEPROM_SIZE);
   EEPROM.put(0, config);
   EEPROM.commit();
@@ -23,9 +24,10 @@ void WebConfig::LoadConfig()
   EEPROM.get(0, config);
   EEPROM.end();
   
-  if (!config.configured) 
+  if (config.magic != 0xDEADBEEF) 
   {
     memset(&config, 0, sizeof(config));
+    config.magic = 0xDEADBEEF;
     
     strncpy(config.ap_ssid, DEFAULT_AP_SSID, sizeof(config.ap_ssid) - 1);
     config.ap_ssid[sizeof(config.ap_ssid) - 1] = '\0';
@@ -58,9 +60,8 @@ void WebConfig::LoadConfig()
 
     config.delay = 5;//переодичность отправки данных(СЕК)
     config.input_method = true;//По умолчанию метод ввода датчик
-    config.manualData = "-";
+    config.manualData[0] = '-';
     
-    config.configured = true;
     SaveConfig(); // Исправлено: saveConfig -> SaveConfig
   }
   
@@ -86,7 +87,7 @@ void WebConfig::PrintConfig()
   Serial.println("Server Port:" + String(config.server_port));
   Serial.println("Delay:" + String(config.delay));
   Serial.println("Use Pulsar: " + String(config.input_method ? "Yes" : "No"));
-  Serial.println("Manual Data: " + config.manualData);
+  Serial.println("Manual Data: " + String(config.manualData));
   Serial.println("============================");
 }
 
@@ -682,7 +683,9 @@ void WebConfig::HandleDataSource()
   String inputManualData = server.arg("inputManualData");
   
   config.input_method = (inputMethod == "pulsar");
-  config.manualData = inputManualData;
+  //config.manualData = inputManualData;
+  strncpy(config.manualData, inputManualData.c_str(), sizeof(config.manualData) - 1);
+  config.manualData[sizeof(config.manualData) - 1] = '\0';
   SaveConfig();
   Serial.println("=== Настройки сохранены ===");
   PrintConfig();
@@ -709,6 +712,7 @@ void WebConfig::Start()
   // Загрузка конфигурации
   LoadConfig();
   PrintConfig();
+  pulsarHandler.Begin();
 
   //поиск доступных сетей
   wifiOptions = "<option value=\"\">---Выберите сеть---</option>";
@@ -792,14 +796,17 @@ void WebConfig::OperateDataTask()
 
       if (config.use_wifi && WiFi.status() == WL_CONNECTED) 
       {
-        if (!SendDataToServerWifi(config.manualData, serverIP)) 
+        if (!SendDataToServerWifi(String(config.manualData), serverIP)) 
         {
           Serial.println("Не удалось отправить данные по WiFi");
         }
       } 
       else if (config.use_ethernet && sender.IsEthConnected()) 
       {
-        if (!SendDataToServerEth(config.manualData, serverIP)) 
+        // пингуем
+        sender.IcmpPingSend(serverIP);
+
+        if (!SendDataToServerEth(String(config.manualData), serverIP)) 
         {
           Serial.println("Не удалось отправить данные по Ethernet");
         }

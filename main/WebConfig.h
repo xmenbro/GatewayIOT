@@ -19,6 +19,7 @@ private:
   // Структура для хранения настроек
   struct Config 
   {
+    uint32_t magic; // маркер для EEPROM
     //Настрйки точки доступа Wi-Fi
     char ap_ssid[32];      //Имя сети:
     char ap_password[64];  //пароль
@@ -44,9 +45,8 @@ private:
 
     //Настройка источника данных
     bool input_method;  //способ ввода данных - датчик = true / вручную = false
-    String manualData; // поле ручного ввода
-
-    bool configured;  //true - есть предыдущие настройки
+    //String manualData;
+    char manualData[128]; // поле ручного ввода
   };
 
   Config config;
