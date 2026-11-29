@@ -107,6 +107,45 @@ bool Sender::WiFiUDPSend(String message, byte* ip, const int udpPort)
   return true;
 }
 
+// метод ICMP пинга
+bool Sender::IcmpPingSend(byte* ip, const int timeout)
+{
+  unsigned long startTime = millis();
+
+  IPAddress target(ip[0], ip[1], ip[2], ip[3]);
+  
+  if (EthTCPClient.connect(ip, 7)) 
+  {
+    EthTCPClient.print("PING");
+    EthTCPClient.flush();
+    
+    // Ждём ответ
+    while (millis() - startTime < timeout) 
+    {
+      if (EthTCPClient.available()) 
+      {
+        String response = EthTCPClient.readString();
+        EthTCPClient.stop();
+        Serial.print("Ping reply from ");
+        Serial.print(target);
+        Serial.print(": ");
+        Serial.println(response);
+        return true;
+      }
+    }
+    EthTCPClient.stop();
+    Serial.print("Ping timeout from ");
+    Serial.println(target);
+    return false;
+  } 
+  else 
+  {
+    Serial.print("Ping failed (no connection) to ");
+    Serial.println(target);
+    return false;
+  }
+}
+
 // метод подключения к wifi как клиент
 void Sender::ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip)
 {

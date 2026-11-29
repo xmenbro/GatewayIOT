@@ -26,6 +26,8 @@ public:
   bool WiFiTCPSend(String message, byte* ip, const int tcpPort);
   // метод отправки по wifi udp
   bool WiFiUDPSend(String message, byte* ip, const int udpPort);
+  // метод ICMP пинга
+  bool IcmpPingSend(byte* ip, const int timeout = 1000);
   // метод подключения к wifi как клиент 
   void ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip);
   // метод подключения к eth
