@@ -803,9 +803,6 @@ void WebConfig::OperateDataTask()
       } 
       else if (config.use_ethernet && sender.IsEthConnected()) 
       {
-        // пингуем
-        sender.IcmpPingSend(serverIP);
-
         if (!SendDataToServerEth(String(config.manualData), serverIP)) 
         {
           Serial.println("Не удалось отправить данные по Ethernet");
