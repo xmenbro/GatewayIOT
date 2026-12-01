@@ -51,6 +51,12 @@ void WebConfig::LoadConfig()
     strncpy(config.device_ip, "-", sizeof(config.device_ip) - 1);
     config.device_ip[sizeof(config.device_ip) - 1] = '\0';
 
+    strncpy(config.mask, "-", sizeof(config.mask) - 1);
+    config.mask[sizeof(config.mask) - 1] = '\0';
+
+    strncpy(config.gateway, "-", sizeof(config.gateway) - 1);
+    config.gateway[sizeof(config.gateway) - 1] = '\0';
+
     config.use_udp = false;
     config.use_tcp = true;
   
@@ -81,6 +87,8 @@ void WebConfig::PrintConfig()
   Serial.println("Use Ethernet: " + String(config.use_ethernet ? "Yes" : "No"));
   Serial.println("Use DHCP: " + String(config.use_dhcp ? "Yes" : "No"));
   Serial.println("Device IP: " + String(config.device_ip));
+  Serial.println("Network Mask: " + String(config.mask));
+  Serial.println("Gateway: " + String(config.gateway));
   Serial.println("Use TCP: " + String(config.use_tcp ? "Yes" : "No"));
   Serial.println("Use UDP: " + String(config.use_udp ? "Yes" : "No"));
   Serial.println("Server IP: " + String(config.server_ip));
@@ -363,23 +371,29 @@ void WebConfig::HandleRoot()
           <input type="radio" id="ethernet" name="connection" value="ethernet">
           <label for="ethernet">Ethernet</label><br><br>
 
-          <select id="ipType" name="ipType" onchange="toggleIpField()">
+          <select id="ipType" name="ipType" onchange="toggleFields()">
                 <option value="staticIp">Статический IP</option>
                 <option value="dynamicIp">Динамический IP</option>
             </select><br><br>
 
-            <div id="staticIpField" style="display:none">
+            <div id="hiddenFields" style="display:none">
                 <label>Ip адрес устройства</label><br>
                 <input type="text" id="localIP" name="localIP" maxlength="15" value=")=====" + String(config.device_ip) + R"=====("><br><br>
+                <label>Маска сети</label><br>
+                <input type="text" id="mask" name="mask" maxlength="15" value=")=====" + String(config.mask) + R"=====("><br><br>
+                <label>Шлюз</label><br>
+                <input type="text" id="gateway" name="gateway" maxlength="15" value=")=====" + String(config.gateway) + R"=====("><br><br>
             </div>
+
             <script>
-                function toggleIpField(){
+                function toggleFields(){
                     var ipType = document.getElementById("ipType").value;
-                    var staticIpField = document.getElementById("staticIpField");
+                    var hiddenFields = document.getElementById("hiddenFields");
+
                     if(ipType == "staticIp"){
-                        staticIpField.style.display = "block";
+                        hiddenFields.style.display = "block";
                     }else{
-                        staticIpField.style.display = "none";
+                        hiddenFields.style.display = "none";
                     }
                 }
             </script> 
@@ -430,7 +444,7 @@ void WebConfig::HandleRoot()
                 ipTypeSelect.value = "dynamicIp";
             } else{
                 ipTypeSelect.value = "staticIp";
-                toggleIpField(); // Показать поле для статического IP
+                toggleFields(); // Показать поле для статического IP
             }
           }
       });
@@ -601,6 +615,8 @@ void WebConfig::HandleDataSettings()
   String portServer = server.arg("portServer");
   String ipType = server.arg("ipType");
   String deviceIp = server.arg("localIP");
+  String networkMask = server.arg("mask");
+  String gateway = server.arg("gateway");
   String delaySend = server.arg("periodDataSending");
   String response;
   bool prevWifi = config.use_wifi;
@@ -638,11 +654,16 @@ void WebConfig::HandleDataSettings()
   // Обработка IP устройства
   if (config.use_dhcp) 
   {
-    strncpy(config.device_ip, "-", sizeof(config.device_ip)); // Очищаем при DHCP
+    // Очищаем при DHCP
+    strncpy(config.device_ip, "-", sizeof(config.device_ip));
+    strncpy(config.mask, "-", sizeof(config.mask));
+    strncpy(config.gateway, "-", sizeof(config.gateway));
   } 
   else 
   {
     strncpy(config.device_ip, deviceIp.c_str(), sizeof(config.device_ip));
+    strncpy(config.mask, networkMask.c_str(), sizeof(config.mask));
+    strncpy(config.gateway, gateway.c_str(), sizeof(config.gateway));
   }
   
   config.server_port = (uint16_t)portServer.toInt();
@@ -752,21 +773,25 @@ void WebConfig::Start()
 
   //подключаемся к интернету
   byte* deviceIP = ConvertIPToByte(config.device_ip);
+  byte* networkMask = ConvertIPToByte(config.mask);
+  byte* gtw = ConvertIPToByte(config.gateway);
 
   if (config.use_wifi)
   {
-    sender.ConnectWifi(config.client_ssid, config.client_password, config.use_dhcp, deviceIP);
+    sender.ConnectWifi(config.client_ssid, config.client_password, config.use_dhcp, deviceIP, networkMask, gtw);
     if (WiFi.status() == WL_CONNECTED)
       Serial.println("Подключение к Wi-Fi успешно!");
   }
   else if(config.use_ethernet)
   {
-    sender.ConnectEth(config.use_dhcp, deviceIP);
+    sender.ConnectEth(config.use_dhcp, deviceIP, networkMask, gtw);
     if (sender.IsEthConnected())
       Serial.println("Подключение к Ethernet успешно!");
   }
 
   delete[] deviceIP;
+  delete[] networkMask;
+  delete[] gtw;
 }
 
 // задача работы сервера

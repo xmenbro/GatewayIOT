@@ -108,18 +108,20 @@ bool Sender::WiFiUDPSend(String message, byte* ip, const int udpPort)
 }
 
 // метод подключения к wifi как клиент
-void Sender::ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip)
+void Sender::ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip, byte* mask, byte* gateway)
 {
   // Попытка подключения к Wi-Fi
   if (strlen(ssid) > 0 && strlen(password) > 0) 
   {
     if (!dhcp)
     {
-      if (ip != nullptr)
+      if (ip != nullptr && mask != nullptr && gateway != nullptr)
+        WiFi.config(ip, gateway, mask);
+      else if (ip != nullptr)
         WiFi.config(ip);
       else
       {
-        Serial.println("Невозможно подключиться к wifi. Пустой ip");
+        Serial.println("Невозможно подключиться к wifi.");
         return;
       }
     }
@@ -135,7 +137,7 @@ void Sender::ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip)
 }
 
 // метод подлючения к eth
-void Sender::ConnectEth(bool dhcp, byte* ip)
+void Sender::ConnectEth(bool dhcp, byte* ip, byte* mask, byte* gateway)
 {
   Serial.println("Trying connect eth");
   Ethernet.init(CS);
@@ -149,11 +151,13 @@ void Sender::ConnectEth(bool dhcp, byte* ip)
   }
   else
   {
-    if (ip != nullptr)
+    if (ip != nullptr && mask != nullptr && gateway != nullptr)
+      Ethernet.begin(mac, ip, gateway, mask);
+    else if (ip != nullptr)
       Ethernet.begin(mac, ip);
     else
     {
-      Serial.println("Невозможно подключиться к eth. Пустой ip");
+      Serial.println("Невозможно подключиться к ethernet.");
       return;
     }
   }

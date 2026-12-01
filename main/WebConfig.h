@@ -36,6 +36,8 @@ private:
     //Жека добавление настройки динамического ip и поле для порта
     bool use_dhcp;       //dhcp - true / static - false
     char device_ip[16];  //Ip адрес устройства
+    char mask[16]; // маска сети
+    char gateway[16]; // шлюз
     bool use_tcp;
     bool use_udp;
     char server_ip[16];

@@ -27,9 +27,9 @@ public:
   // метод отправки по wifi udp
   bool WiFiUDPSend(String message, byte* ip, const int udpPort);
   // метод подключения к wifi как клиент 
-  void ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip);
+  void ConnectWifi(char* ssid, char* password, bool dhcp, byte* ip, byte* mask, byte* gateway);
   // метод подключения к eth
-  void ConnectEth(bool dhcp, byte* ip);
+  void ConnectEth(bool dhcp, byte* ip, byte* mask, byte* gateway);
   // метод проверки подключения по eth
   bool IsEthConnected();
 };
